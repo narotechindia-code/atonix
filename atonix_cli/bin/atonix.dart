@@ -128,6 +128,14 @@ Future<void> main(List<String> args) async {
     case 'chat':
       await _handleChat(cfg, rest);
       break;
+    case 'update':
+    case 'updates':
+      await _handleUpdate(rest);
+      break;
+    case '--version':
+    case '-v':
+      stdout.writeln('ATONIX CLI v1.0.0');
+      break;
     default:
       stderr.writeln('Unknown command: $cmd');
       _printHelp();
@@ -148,7 +156,103 @@ Usage:
   atonix config [--port 8080] [--bind 0.0.0.0] [--ctx 8192] [--ngl 99] [--threads 6] [--key <k>]
   atonix ask "<prompt>" [--web]      Ask a single question (auto-starts model if needed)
   atonix chat [--web]                Start interactive streaming chat
+  atonix update [--download]         Check for updates, view patch notes, and download
 ''');
+}
+
+const String _kCliVersion = '1.0.0';
+
+bool _isNewerCliVersion(String latest, String current) {
+  List<int> parse(String s) => s
+      .trim()
+      .replaceFirst(RegExp(r'^[vV]'), '')
+      .split(RegExp(r'[.\-+]'))
+      .map((e) => int.tryParse(e) ?? 0)
+      .toList();
+  final l = parse(latest);
+  final c = parse(current);
+  final maxLen = l.length > c.length ? l.length : c.length;
+  for (var i = 0; i < maxLen; i++) {
+    final lv = i < l.length ? l[i] : 0;
+    final cv = i < c.length ? c[i] : 0;
+    if (lv > cv) return true;
+    if (lv < cv) return false;
+  }
+  return false;
+}
+
+Future<void> _handleUpdate(List<String> args) async {
+  stdout.writeln('ATONIX CLI v$_kCliVersion — Checking for updates...');
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+  String? latest;
+  String notes = '';
+  String dlUrl = '';
+  String fileName = 'ATONIX-CLI-win64.zip';
+
+  try {
+    final req = await client.getUrl(Uri.parse('https://api.github.com/repos/narotechindia-code/atonix/releases/latest'));
+    req.headers.set('User-Agent', 'ATONIX-CLI-Updater/1.0');
+    final resp = await req.close();
+    if (resp.statusCode == 200) {
+      final json = jsonDecode(await resp.transform(utf8.decoder).join()) as Map<String, dynamic>;
+      latest = (json['tag_name'] ?? _kCliVersion).toString().replaceFirst(RegExp(r'^[vV]'), '');
+      notes = (json['body'] ?? '').toString();
+      for (final a in (json['assets'] as List? ?? [])) {
+        if (a is Map && (a['name'] ?? '').toString().contains('ATONIX-CLI')) {
+          dlUrl = (a['browser_download_url'] ?? '').toString();
+          fileName = (a['name'] ?? fileName).toString();
+          break;
+        }
+      }
+    }
+  } catch (_) {}
+
+  if (latest == null) {
+    try {
+      final req = await client.getUrl(Uri.parse('https://atonix.narotech.in/updates.json'));
+      final resp = await req.close();
+      if (resp.statusCode == 200) {
+        final json = jsonDecode(await resp.transform(utf8.decoder).join()) as Map<String, dynamic>;
+        latest = (json['version'] ?? _kCliVersion).toString().replaceFirst(RegExp(r'^[vV]'), '');
+        notes = (json['notes'] ?? '').toString();
+        final plat = (json['platforms'] as Map?)?['cli'] as Map?;
+        dlUrl = (plat?['url'] ?? '').toString();
+        if (dlUrl.startsWith('./')) dlUrl = 'https://atonix.narotech.in/${dlUrl.substring(2)}';
+        fileName = (plat?['fileName'] ?? fileName).toString();
+      }
+    } catch (_) {}
+  }
+
+  if (latest == null) {
+    stderr.writeln('Unable to reach update server.');
+    client.close();
+    exitCode = 1;
+    return;
+  }
+
+  final hasUpdate = _isNewerCliVersion(latest, _kCliVersion);
+  stdout.writeln(hasUpdate
+      ? '\nUpdate available: v$_kCliVersion -> v$latest'
+      : '\nYou are on the latest version (v$latest).');
+  if (notes.isNotEmpty) {
+    stdout.writeln('\nPatch Notes:\n$notes');
+  }
+  if (hasUpdate && dlUrl.isNotEmpty) {
+    stdout.writeln('\nDownload URL: $dlUrl');
+    if (args.contains('--download')) {
+      final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '.';
+      final outPath = '$home${Platform.pathSeparator}Downloads${Platform.pathSeparator}$fileName';
+      stdout.writeln('Downloading to $outPath ...');
+      final req = await client.getUrl(Uri.parse(dlUrl));
+      final resp = await req.close();
+      final sink = File(outPath).openWrite();
+      await resp.pipe(sink);
+      stdout.writeln('Saved: $outPath');
+    } else {
+      stdout.writeln('Run `atonix update --download` to download the new CLI package.');
+    }
+  }
+  client.close();
 }
 
 String? _flagVal(List<String> args, String flag) {

@@ -101,6 +101,19 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const [diagSearch, setDiagSearch] = useState('');
   const [diagSeverity, setDiagSeverity] = useState('ALL');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [updateChecking, setUpdateChecking] = useState(false);
+  const [updateDownloading, setUpdateDownloading] = useState(false);
+  const [updateProgressPct, setUpdateProgressPct] = useState<number | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<{
+    currentVersion: string;
+    latestVersion: string;
+    updateAvailable: boolean;
+    releaseDate: string;
+    notes: string;
+    downloadUrl: string;
+    fileName: string;
+    htmlUrl: string;
+  } | null>(null);
 
   useEffect(() => {
     setDraft(settings);
@@ -791,6 +804,116 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
 
           {tab === 'advanced' && (
             <div style={{ display: 'grid', gap: 20 }}>
+              <h3 style={{ margin: 0, fontSize: 17 }}>Software Updates</h3>
+              <div
+                style={{
+                  border: '1px solid var(--border)',
+                  borderRadius: 12,
+                  padding: 16,
+                  display: 'grid',
+                  gap: 12,
+                  background: 'var(--bg-muted, rgba(0,0,0,0.02))',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: 14 }}>
+                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v1.0.0'}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                      {updateInfo
+                        ? updateInfo.updateAvailable
+                          ? `Update available: v${updateInfo.latestVersion}`
+                          : `You are on the latest version (v${updateInfo.latestVersion})`
+                        : 'Check GitHub Releases & atonix.narotech.in for new versions and patch notes.'}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={updateChecking || updateDownloading}
+                      onClick={async () => {
+                        setUpdateChecking(true);
+                        try {
+                          const info = await api.checkForUpdates();
+                          setUpdateInfo(info);
+                          onNotify(
+                            info.updateAvailable
+                              ? `Update v${info.latestVersion} is available!`
+                              : `ATONIX v${info.currentVersion} is up to date.`,
+                          );
+                        } catch (e) {
+                          onNotify(`Update check failed: ${String(e)}`, 'error');
+                        } finally {
+                          setUpdateChecking(false);
+                        }
+                      }}
+                    >
+                      <RotateCcw size={13} /> {updateChecking ? 'Checking...' : 'Check for Updates'}
+                    </button>
+                    {updateInfo?.updateAvailable && updateInfo.downloadUrl && (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={updateDownloading}
+                        onClick={async () => {
+                          setUpdateDownloading(true);
+                          setUpdateProgressPct(0);
+                          let unlisten: (() => void) | null = null;
+                          try {
+                            const { listen } = await import('@tauri-apps/api/event');
+                            unlisten = await listen<{ downloadedBytes: number; totalBytes?: number | null; done: boolean }>(
+                              'app-update-progress',
+                              (ev) => {
+                                if (ev.payload.totalBytes && ev.payload.totalBytes > 0) {
+                                  setUpdateProgressPct(
+                                    Math.min(100, Math.round((ev.payload.downloadedBytes / ev.payload.totalBytes) * 100)),
+                                  );
+                                }
+                              },
+                            );
+                            const savedPath = await api.downloadAndInstallUpdate(
+                              updateInfo.downloadUrl,
+                              updateInfo.fileName || 'ATONIX-Update',
+                            );
+                            onNotify(`Update downloaded & launched: ${savedPath}`);
+                          } catch (e) {
+                            onNotify(`Update download failed: ${String(e)}`, 'error');
+                          } finally {
+                            unlisten?.();
+                            setUpdateDownloading(false);
+                          }
+                        }}
+                      >
+                        <Download size={13} />{' '}
+                        {updateDownloading
+                          ? `Downloading${updateProgressPct !== null ? ` (${updateProgressPct}%)` : '...'}`
+                          : `Download & Install v${updateInfo.latestVersion}`}
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {updateInfo?.notes && (
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      lineHeight: 1.55,
+                      padding: 12,
+                      borderRadius: 8,
+                      border: '1px solid var(--border)',
+                      background: 'var(--bg-card, #fff)',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, marginBottom: 4 }}>
+                      Patch Notes (v{updateInfo.latestVersion})
+                    </div>
+                    {updateInfo.notes}
+                  </div>
+                )}
+              </div>
+
               <h3 style={{ margin: 0, fontSize: 17 }}>Advanced & Diagnostics</h3>
               <div style={{ fontSize: 13, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <strong>Data Directory:</strong> <code>{dataDir}</code>

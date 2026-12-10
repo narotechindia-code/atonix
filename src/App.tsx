@@ -105,6 +105,16 @@ export const App: React.FC = () => {
   const [userProfile, setUserProfile] = useState<UserAccountProfile | null>(null);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [availableUpdate, setAvailableUpdate] = useState<{
+    currentVersion: string;
+    latestVersion: string;
+    notes: string;
+    downloadUrl: string;
+    fileName: string;
+    htmlUrl: string;
+  } | null>(null);
+  const [updateDownloading, setUpdateDownloading] = useState(false);
+  const [updateProgressPct, setUpdateProgressPct] = useState<number | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [restarting, setRestarting] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -209,6 +219,16 @@ export const App: React.FC = () => {
   useEffect(() => {
     refreshAll();
     api.getHardwareTelemetry().then(pushTelemetry).catch(() => {});
+    const updateTimer = setTimeout(() => {
+      api
+        .checkForUpdates()
+        .then((info) => {
+          if (info.updateAvailable) {
+            setAvailableUpdate(info);
+          }
+        })
+        .catch(() => {});
+    }, 3000);
 
     const unlistenBackend = listen<BackendState>('backend-state', (ev) => {
       setBackend(ev.payload);
@@ -238,6 +258,7 @@ export const App: React.FC = () => {
     }, 5000);
 
     return () => {
+      clearTimeout(updateTimer);
       clearInterval(timer);
       unlistenBackend.then((u) => u());
       unlistenTelemetry.then((u) => u());
@@ -310,6 +331,94 @@ export const App: React.FC = () => {
           }}
           onNotify={notify}
         />
+      )}
+      {availableUpdate && (
+        <div className="modal-backdrop" onClick={() => !updateDownloading && setAvailableUpdate(null)}>
+          <div className="modal-card" style={{ maxWidth: 520, width: '92vw' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div>
+                <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--accent, #22c55e)', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  Update Available
+                </div>
+                <h3 style={{ margin: '2px 0 0', fontSize: 18 }}>
+                  ATONIX v{availableUpdate.latestVersion}
+                </h3>
+              </div>
+              {!updateDownloading && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAvailableUpdate(null)}>
+                  Later
+                </button>
+              )}
+            </div>
+            <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--text-muted)' }}>
+              Installed version: <strong>v{availableUpdate.currentVersion}</strong> &rarr; New version:{' '}
+              <strong>v{availableUpdate.latestVersion}</strong>
+            </p>
+            <div
+              style={{
+                maxHeight: 220,
+                overflowY: 'auto',
+                padding: 12,
+                borderRadius: 8,
+                border: '1px solid var(--border)',
+                background: 'var(--bg-muted, #f8fafc)',
+                fontSize: 12.5,
+                lineHeight: 1.55,
+                whiteSpace: 'pre-wrap',
+                marginBottom: 14,
+              }}
+            >
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>Patch Notes</div>
+              {availableUpdate.notes || 'Bug fixes and performance improvements.'}
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              {!updateDownloading && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAvailableUpdate(null)}>
+                  Remind Later
+                </button>
+              )}
+              {availableUpdate.downloadUrl && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={updateDownloading}
+                  onClick={async () => {
+                    setUpdateDownloading(true);
+                    setUpdateProgressPct(0);
+                    let unlisten: (() => void) | null = null;
+                    try {
+                      unlisten = await listen<{ downloadedBytes: number; totalBytes?: number | null; done: boolean }>(
+                        'app-update-progress',
+                        (ev) => {
+                          if (ev.payload.totalBytes && ev.payload.totalBytes > 0) {
+                            setUpdateProgressPct(
+                              Math.min(100, Math.round((ev.payload.downloadedBytes / ev.payload.totalBytes) * 100)),
+                            );
+                          }
+                        },
+                      );
+                      const savedPath = await api.downloadAndInstallUpdate(
+                        availableUpdate.downloadUrl,
+                        availableUpdate.fileName || 'ATONIX-Update',
+                      );
+                      notify(`Update downloaded & launched: ${savedPath}`);
+                      setAvailableUpdate(null);
+                    } catch (e) {
+                      notify(`Update failed: ${String(e)}`, 'error');
+                    } finally {
+                      unlisten?.();
+                      setUpdateDownloading(false);
+                    }
+                  }}
+                >
+                  {updateDownloading
+                    ? `Downloading${updateProgressPct !== null ? ` (${updateProgressPct}%)` : '...'}`
+                    : `Download & Install v${availableUpdate.latestVersion}`}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
       <Header
         activeTab={tab}

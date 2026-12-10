@@ -149,6 +149,14 @@
             <p class="section-sub">
               Swipe or click through every platform build—Windows, macOS, Linux, Android, Web, and Terminal.
             </p>
+            <div style="margin-top:14px;display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span id="latestVersionPill" style="font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;background:#ecfdf5;color:#15803d;border:1px solid #bbf7d0;">
+                Latest Release: v1.0.0
+              </span>
+              <button type="button" id="openPatchNotesBtn" class="btn btn-light" style="padding:6px 14px;font-size:12px;border-radius:999px;">
+                View Patch Notes
+              </button>
+            </div>
           </div>
         </div>
 
@@ -171,7 +179,7 @@
                 Complete local GGUF workstation powered by Rust, Tauri 2, and llama.cpp—with Agents, Hubs, Cross-Model Memory, Embedded Browser, and live AMD/NVIDIA telemetry.
               </p>
               <div class="dof-chips"><span>Vulkan GPU</span><span>OpenAI API :8080</span><span>Agents &amp; Hubs</span></div>
-              <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" class="btn btn-dark dof-cta">DOWNLOAD SETUP (.EXE)</a>
+              <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" data-platform-link="windows-host" class="btn btn-dark dof-cta">DOWNLOAD SETUP (.EXE)</a>
             </article>
 
             <!-- 1: ATONIX PC -->
@@ -188,7 +196,7 @@
                 Native Flutter desktop chat app with collapsible sidebar, centered Markdown reader, live web search, and keyboard shortcuts.
               </p>
               <div class="dof-chips"><span>Flutter Native</span><span>Ctrl+N</span><span>6 Themes</span></div>
-              <a href="./downloads/ATONIX-PC-win64.zip" download="ATONIX-PC-win64.zip" class="btn btn-dark dof-cta">DOWNLOAD PC (.ZIP)</a>
+              <a href="./downloads/ATONIX-PC-win64.zip" download="ATONIX-PC-win64.zip" data-platform-link="windows-pc" class="btn btn-dark dof-cta">DOWNLOAD PC (.ZIP)</a>
             </article>
 
             <!-- 2: ATONIX Mobile -->
@@ -205,7 +213,7 @@
                 ChatGPT-style Android companion with animated Voice Mode wave orb, speech-to-text, live web search, and real-time reply notifications.
               </p>
               <div class="dof-chips"><span>Voice Orb</span><span>Push Alerts</span><span>LAN Sync</span></div>
-              <a href="https://github.com/narotechindia-code/atonix" target="_blank" rel="noopener noreferrer" class="btn btn-light dof-cta">GET ANDROID APK</a>
+              <a href="https://github.com/narotechindia-code/atonix/releases/latest" target="_blank" rel="noopener noreferrer" data-platform-link="android" class="btn btn-light dof-cta">GET ANDROID APK</a>
             </article>
 
             <!-- 3: ATONIX Web -->
@@ -239,7 +247,7 @@
                 Independent terminal Host &amp; Chat with bundled llama-server. Serve GGUF models on LAN and stream chat without opening the GUI Host.
               </p>
               <div class="dof-chips"><span>atonix serve</span><span>atonix chat</span><span>No GUI Needed</span></div>
-              <a href="./downloads/ATONIX-CLI-win64.zip" download="ATONIX-CLI-win64.zip" class="btn btn-dark dof-cta">DOWNLOAD CLI (.ZIP)</a>
+              <a href="./downloads/ATONIX-CLI-win64.zip" download="ATONIX-CLI-win64.zip" data-platform-link="cli" class="btn btn-dark dof-cta">DOWNLOAD CLI (.ZIP)</a>
             </article>
 
             <!-- 5: ATONIX Mac -->
@@ -256,7 +264,7 @@
                 Native macOS build of ATONIX Host powered by WKWebView and Apple Metal GPU acceleration for M1/M2/M3/M4 Macs.
               </p>
               <div class="dof-chips"><span>Apple Silicon</span><span>Metal GPU</span><span>.DMG Bundle</span></div>
-              <a href="./downloads/ATONIX-Mac-aarch64.dmg" download="ATONIX-Mac-aarch64.dmg" class="btn btn-dark dof-cta">DOWNLOAD MAC (.DMG)</a>
+              <a href="./downloads/ATONIX-Mac-aarch64.dmg" download="ATONIX-Mac-aarch64.dmg" data-platform-link="macos-arm64" class="btn btn-dark dof-cta">DOWNLOAD MAC (.DMG)</a>
             </article>
 
             <!-- 6: ATONIX X1 -->
@@ -273,7 +281,7 @@
                 Native Linux desktop build of ATONIX Host using WebKitGTK, packaged as .deb for Debian/Ubuntu and universal .AppImage.
               </p>
               <div class="dof-chips"><span>Ubuntu / Debian</span><span>.AppImage</span><span>WebKitGTK</span></div>
-              <a href="https://github.com/narotechindia-code/atonix" target="_blank" rel="noopener noreferrer" class="btn btn-light dof-cta">GET LINUX BUILD</a>
+              <a href="https://github.com/narotechindia-code/atonix/releases/latest" target="_blank" rel="noopener noreferrer" data-platform-link="linux-x64" class="btn btn-light dof-cta">GET LINUX BUILD</a>
             </article>
           </div>
 
@@ -367,7 +375,7 @@
             Windows · macOS · Linux · Android · Web · CLI
           </p>
           <div class="hero-ctas" style="justify-content:center;">
-            <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" class="btn btn-dark btn-cta-lg">DOWNLOAD ATONIX HOST</a>
+            <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" data-platform-link="windows-host" class="btn btn-dark btn-cta-lg">DOWNLOAD ATONIX HOST</a>
             <a href="./web/" class="btn btn-light btn-cta-lg">OPEN ATONIX WEB</a>
           </div>
         </div>
@@ -417,6 +425,18 @@
       </div>
     </footer>
 
+    <div id="patchNotesModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);align-items:center;justify-content:center;padding:16px;">
+      <div style="background:#fff;color:#0f172a;max-width:560px;width:100%;border-radius:16px;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.22);border:1px solid #e2e8f0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#16a34a;text-transform:uppercase;letter-spacing:0.6px;">Release Notes</div>
+            <h3 id="patchNotesTitle" style="margin:2px 0 0;font-size:19px;">ATONIX v1.0.0</h3>
+          </div>
+          <button type="button" id="closePatchNotesBtn" class="btn btn-light" style="padding:6px 12px;font-size:12px;">Close</button>
+        </div>
+        <pre id="patchNotesBody" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.6;max-height:55vh;overflow-y:auto;background:#f8fafc;padding:14px;border-radius:10px;border:1px solid #e2e8f0;">Loading release notes...</pre>
+      </div>
+    </div>
     <script src="./app.js"></script>
   </body>
 </html>

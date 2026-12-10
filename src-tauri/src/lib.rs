@@ -1896,6 +1896,258 @@ async fn download_huggingface_model(
     Ok(record)
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppUpdateInfo {
+    pub current_version: String,
+    pub latest_version: String,
+    pub update_available: bool,
+    pub release_date: String,
+    pub notes: String,
+    pub download_url: String,
+    pub file_name: String,
+    pub html_url: String,
+}
+
+fn is_newer_version(latest: &str, current: &str) -> bool {
+    let parse = |s: &str| -> Vec<u64> {
+        s.trim()
+            .trim_start_matches(['v', 'V'])
+            .split(['.', '-', '+'])
+            .filter_map(|p| p.parse::<u64>().ok())
+            .collect()
+    };
+    let l = parse(latest);
+    let c = parse(current);
+    let max_len = l.len().max(c.len());
+    for i in 0..max_len {
+        let lv = *l.get(i).unwrap_or(&0);
+        let cv = *c.get(i).unwrap_or(&0);
+        if lv > cv {
+            return true;
+        }
+        if lv < cv {
+            return false;
+        }
+    }
+    false
+}
+
+#[tauri::command]
+async fn check_for_updates() -> Result<AppUpdateInfo, String> {
+    let current_version = env!("CARGO_PKG_VERSION").to_string();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(12))
+        .user_agent("ATONIX-Updater/1.0")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let platform_key = if cfg!(target_os = "windows") {
+        "windows-host"
+    } else if cfg!(target_os = "macos") {
+        "macos-arm64"
+    } else {
+        "linux-x64"
+    };
+
+    // 1. Try GitHub Releases API
+    if let Ok(resp) = client
+        .get("https://api.github.com/repos/narotechindia-code/atonix/releases/latest")
+        .send()
+        .await
+    {
+        if resp.status().is_success() {
+            if let Ok(json) = resp.json::<serde_json::Value>().await {
+                let tag = json["tag_name"].as_str().unwrap_or(&current_version);
+                let latest_ver = tag.trim_start_matches(['v', 'V']).to_string();
+                let notes = json["body"]
+                    .as_str()
+                    .unwrap_or("Bug fixes and performance improvements.")
+                    .to_string();
+                let release_date = json["published_at"].as_str().unwrap_or("").to_string();
+                let html_url = json["html_url"]
+                    .as_str()
+                    .unwrap_or("https://github.com/narotechindia-code/atonix/releases/latest")
+                    .to_string();
+
+                let mut dl_url = String::new();
+                let mut dl_name = String::new();
+                if let Some(assets) = json["assets"].as_array() {
+                    for a in assets {
+                        let name = a["name"].as_str().unwrap_or("");
+                        let url = a["browser_download_url"].as_str().unwrap_or("");
+                        let matched = if cfg!(target_os = "windows") {
+                            name.contains("Host") && name.ends_with(".exe")
+                        } else if cfg!(target_os = "macos") {
+                            name.ends_with(".dmg")
+                        } else {
+                            name.ends_with(".AppImage") || name.ends_with(".deb")
+                        };
+                        if matched && !url.is_empty() {
+                            dl_url = url.to_string();
+                            dl_name = name.to_string();
+                            break;
+                        }
+                    }
+                }
+
+                return Ok(AppUpdateInfo {
+                    current_version: current_version.clone(),
+                    latest_version: latest_ver.clone(),
+                    update_available: is_newer_version(&latest_ver, &current_version),
+                    release_date,
+                    notes,
+                    download_url: dl_url,
+                    file_name: dl_name,
+                    html_url,
+                });
+            }
+        }
+    }
+
+    // 2. Fallback to https://atonix.narotech.in/updates.json
+    let resp = client
+        .get("https://atonix.narotech.in/updates.json")
+        .send()
+        .await
+        .map_err(|e| format!("Failed to check for updates: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Update server returned HTTP {}", resp.status()));
+    }
+    let json = resp
+        .json::<serde_json::Value>()
+        .await
+        .map_err(|e| format!("Invalid update manifest: {e}"))?;
+    let latest_ver = json["version"]
+        .as_str()
+        .unwrap_or(&current_version)
+        .trim_start_matches(['v', 'V'])
+        .to_string();
+    let notes = json["notes"]
+        .as_str()
+        .unwrap_or("Latest ATONIX release.")
+        .to_string();
+    let release_date = json["releaseDate"].as_str().unwrap_or("").to_string();
+    let plat = &json["platforms"][platform_key];
+    let raw_url = plat["url"].as_str().unwrap_or("");
+    let dl_url = if raw_url.starts_with("./") {
+        format!("https://atonix.narotech.in/{}", raw_url.trim_start_matches("./"))
+    } else {
+        raw_url.to_string()
+    };
+    let dl_name = plat["fileName"].as_str().unwrap_or("").to_string();
+
+    Ok(AppUpdateInfo {
+        current_version: current_version.clone(),
+        latest_version: latest_ver.clone(),
+        update_available: is_newer_version(&latest_ver, &current_version),
+        release_date,
+        notes,
+        download_url: dl_url,
+        file_name: dl_name,
+        html_url: "https://atonix.narotech.in".to_string(),
+    })
+}
+
+#[tauri::command]
+async fn download_and_install_update(
+    app: tauri::AppHandle,
+    download_url: String,
+    file_name: String,
+) -> Result<String, String> {
+    if download_url.trim().is_empty() {
+        return Err("No installer download URL found for this platform.".into());
+    }
+    let safe_name = std::path::Path::new(&file_name)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|s| !s.is_empty())
+        .unwrap_or("ATONIX-Update")
+        .to_string();
+    let dest_dir = dirs::download_dir().unwrap_or_else(std::env::temp_dir);
+    let dest_path = dest_dir.join(&safe_name);
+
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(600))
+        .user_agent("ATONIX-Updater/1.0")
+        .build()
+        .map_err(|e| e.to_string())?;
+    let resp = client
+        .get(&download_url)
+        .send()
+        .await
+        .map_err(|e| format!("Download failed: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("Download failed with HTTP {}", resp.status()));
+    }
+    let total_bytes = resp.content_length();
+    let mut stream = resp.bytes_stream();
+    let mut file = tokio::fs::File::create(&dest_path)
+        .await
+        .map_err(|e| format!("Cannot create installer file: {e}"))?;
+    let mut downloaded: u64 = 0;
+    let mut last_emit = std::time::Instant::now();
+    use futures_util::StreamExt;
+    use tokio::io::AsyncWriteExt;
+
+    while let Some(chunk) = stream.next().await {
+        let bytes = chunk.map_err(|e| format!("Stream error: {e}"))?;
+        file.write_all(&bytes)
+            .await
+            .map_err(|e| format!("Write error: {e}"))?;
+        downloaded += bytes.len() as u64;
+        if last_emit.elapsed().as_millis() >= 200 {
+            let _ = app.emit(
+                "app-update-progress",
+                serde_json::json!({
+                    "downloadedBytes": downloaded,
+                    "totalBytes": total_bytes,
+                    "done": false
+                }),
+            );
+            last_emit = std::time::Instant::now();
+        }
+    }
+    file.flush().await.map_err(|e| e.to_string())?;
+    drop(file);
+
+    let _ = app.emit(
+        "app-update-progress",
+        serde_json::json!({
+            "downloadedBytes": downloaded,
+            "totalBytes": total_bytes,
+            "done": true
+        }),
+    );
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new(&dest_path)
+            .spawn()
+            .map_err(|e| format!("Failed to launch installer: {e}"))?;
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&dest_path)
+            .spawn()
+            .map_err(|e| format!("Failed to open DMG: {e}"))?;
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if safe_name.ends_with(".AppImage") {
+            let _ = std::process::Command::new("chmod")
+                .args(["+x", &dest_path.to_string_lossy()])
+                .status();
+        }
+        let _ = std::process::Command::new("xdg-open")
+            .arg(&dest_path)
+            .spawn();
+    }
+
+    Ok(dest_path.to_string_lossy().to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let data_dir = dirs::data_dir()
@@ -2157,6 +2409,8 @@ pub fn run() {
             pause_huggingface_download,
             cancel_and_delete_hf_download,
             download_huggingface_model,
+            check_for_updates,
+            download_and_install_update,
         ])
         .build(tauri::generate_context!())
         .expect("error while building ATONIX");

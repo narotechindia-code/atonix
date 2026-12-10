@@ -1,0 +1,36 @@
+{
+  "version": "1.0.0",
+  "tag": "v1.0.0",
+  "releaseDate": "2026-12-10T10:30:00Z",
+  "notes": "- Fixed AI browser control action parsing, WebView2 DOM interaction, and chat tag stripping\n- Added View More model details, disk space bar, and Pause/Resume/Cancel/Delete model downloads\n- Added cross-platform Check for Updates with patch notes across Host, Mac, X1, PC, Mobile, and CLI",
+  "platforms": {
+    "windows-host": {
+      "url": "./ATONIX-Setup-x64.exe",
+      "fileName": "ATONIX-Host-Setup-x64.exe"
+    },
+    "windows-pc": {
+      "url": "./downloads/ATONIX-PC-win64.zip",
+      "fileName": "ATONIX-PC-win64.zip"
+    },
+    "android": {
+      "url": "https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-Mobile.apk",
+      "fileName": "ATONIX-Mobile.apk"
+    },
+    "macos-arm64": {
+      "url": "./downloads/ATONIX-Mac-aarch64.dmg",
+      "fileName": "ATONIX-Mac-aarch64.dmg"
+    },
+    "linux-x64": {
+      "url": "https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-X1-amd64.AppImage",
+      "fileName": "ATONIX-X1-amd64.AppImage"
+    },
+    "linux-deb": {
+      "url": "https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-X1-amd64.deb",
+      "fileName": "ATONIX-X1-amd64.deb"
+    },
+    "cli": {
+      "url": "./downloads/ATONIX-CLI-win64.zip",
+      "fileName": "ATONIX-CLI-win64.zip"
+    }
+  }
+}

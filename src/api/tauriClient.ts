@@ -331,4 +331,17 @@ export const api = {
       filename,
       destDir: destDir ?? null,
     }),
+  checkForUpdates: () =>
+    invoke<{
+      currentVersion: string;
+      latestVersion: string;
+      updateAvailable: boolean;
+      releaseDate: string;
+      notes: string;
+      downloadUrl: string;
+      fileName: string;
+      htmlUrl: string;
+    }>('check_for_updates'),
+  downloadAndInstallUpdate: (downloadUrl: string, fileName: string) =>
+    invoke<string>('download_and_install_update', { downloadUrl, fileName }),
 };

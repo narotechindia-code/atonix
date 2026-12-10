@@ -235,3 +235,94 @@ if (mobileMenuBtn && mobileDrawer) {
   render();
   startAuto();
 })();
+
+// Dynamic GitHub Releases & updates.json hydration for all platform downloads + Patch Notes
+(function () {
+  const versionPill = document.getElementById('latestVersionPill');
+  const openBtn = document.getElementById('openPatchNotesBtn');
+  const closeBtn = document.getElementById('closePatchNotesBtn');
+  const modal = document.getElementById('patchNotesModal');
+  const titleEl = document.getElementById('patchNotesTitle');
+  const bodyEl = document.getElementById('patchNotesBody');
+
+  if (openBtn && modal) {
+    openBtn.addEventListener('click', () => {
+      modal.style.display = 'flex';
+    });
+  }
+  if (closeBtn && modal) {
+    closeBtn.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+  }
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.style.display = 'none';
+    });
+  }
+
+  function applyManifest(version, notes, platforms) {
+    if (versionPill && version) {
+      versionPill.textContent = `Latest Release: v${version.replace(/^v/i, '')}`;
+    }
+    if (titleEl && version) {
+      titleEl.textContent = `ATONIX v${version.replace(/^v/i, '')}`;
+    }
+    if (bodyEl && notes) {
+      bodyEl.textContent = notes;
+    }
+    if (!platforms) return;
+    document.querySelectorAll('[data-platform-link]').forEach((el) => {
+      const key = el.getAttribute('data-platform-link');
+      const info = key ? platforms[key] : null;
+      if (info && info.url) {
+        el.setAttribute('href', info.url);
+        if (info.fileName) {
+          el.setAttribute('download', info.fileName);
+        }
+        if (info.url.startsWith('http')) {
+          el.setAttribute('target', '_blank');
+          el.setAttribute('rel', 'noopener noreferrer');
+        }
+      }
+    });
+  }
+
+  async function hydrateReleases() {
+    try {
+      const ghRes = await fetch('https://api.github.com/repos/narotechindia-code/atonix/releases/latest', {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (ghRes.ok) {
+        const rel = await ghRes.json();
+        const assets = Array.isArray(rel.assets) ? rel.assets : [];
+        const findAsset = (pred) => assets.find((a) => a && typeof a.name === 'string' && pred(a.name));
+        const hostA = findAsset((n) => n.includes('Host') && n.endsWith('.exe'));
+        const pcA = findAsset((n) => n.includes('ATONIX-PC') && n.endsWith('.zip'));
+        const mobA = findAsset((n) => n.endsWith('.apk'));
+        const cliA = findAsset((n) => n.includes('ATONIX-CLI') && n.endsWith('.zip'));
+        const macA = findAsset((n) => n.endsWith('.dmg'));
+        const linA = findAsset((n) => n.endsWith('.AppImage')) || findAsset((n) => n.endsWith('.deb'));
+        const platforms = {};
+        if (hostA) platforms['windows-host'] = { url: hostA.browser_download_url, fileName: hostA.name };
+        if (pcA) platforms['windows-pc'] = { url: pcA.browser_download_url, fileName: pcA.name };
+        if (mobA) platforms['android'] = { url: mobA.browser_download_url, fileName: mobA.name };
+        if (cliA) platforms['cli'] = { url: cliA.browser_download_url, fileName: cliA.name };
+        if (macA) platforms['macos-arm64'] = { url: macA.browser_download_url, fileName: macA.name };
+        if (linA) platforms['linux-x64'] = { url: linA.browser_download_url, fileName: linA.name };
+        applyManifest(rel.tag_name || '1.0.0', rel.body || 'Latest cross-platform ATONIX release.', platforms);
+        return;
+      }
+    } catch (_) {}
+
+    try {
+      const res = await fetch('./updates.json', { cache: 'no-store' });
+      if (res.ok) {
+        const m = await res.json();
+        applyManifest(m.version || '1.0.0', m.notes || '', m.platforms || {});
+      }
+    } catch (_) {}
+  }
+
+  hydrateReleases();
+})();

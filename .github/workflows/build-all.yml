@@ -1,9 +1,22 @@
-name: ATONIX Cross-Platform Build
+name: ATONIX Cross-Platform Build & Release
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish GitHub Release & updates.json'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag (e.g. v1.0.1)'
+        type: string
+        default: 'v1.0.0'
   push:
     branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: write
 
 jobs:
   build-desktop:
@@ -60,6 +73,10 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - name: Use standard Gradle distribution URL in CI
+        working-directory: android_companion
+        run: |
+          sed -i 's|file\\:///X:/NaroLibSpace/.gradle/wrapper/dists/gradle-9.3.1-bin/[^/]*/|https\\://services.gradle.org/distributions/|g' android/gradle/wrapper/gradle-wrapper.properties
       - name: Build Android Companion APK
         working-directory: android_companion
         run: |
@@ -69,3 +86,101 @@ jobs:
         with:
           name: atonix-android-companion
           path: android_companion/build/app/outputs/flutter-apk/app-release.apk
+
+  build-atonix-pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Build ATONIX PC (Windows)
+        working-directory: atonix_pc
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          flutter pub get
+          flutter build windows --release
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "../ATONIX-PC-win64.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atonix-pc-win64
+          path: ATONIX-PC-win64.zip
+
+  build-atonix-cli:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - name: Build ATONIX CLI (Windows)
+        working-directory: atonix_cli
+        shell: pwsh
+        run: |
+          dart pub get
+          dart compile exe bin/atonix_cli.dart -o atonix.exe
+          Compress-Archive -Path "atonix.exe" -DestinationPath "../ATONIX-CLI-win64.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atonix-cli-win64
+          path: ATONIX-CLI-win64.zip
+
+  publish-release:
+    needs: [build-desktop, build-android-companion, build-atonix-pc, build-atonix-cli]
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Prepare normalized release assets & updates.json
+        shell: bash
+        run: |
+          mkdir -p release_assets
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAG="${{ inputs.release_tag }}"
+          fi
+          VERSION="${TAG#v}"
+          BASE_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}"
+
+          find artifacts -name "*-setup.exe" -exec cp {} release_assets/ATONIX-Host-Setup-x64.exe \;
+          find artifacts -name "*.dmg" -exec cp {} release_assets/ATONIX-Mac-aarch64.dmg \;
+          find artifacts -name "*.AppImage" -exec cp {} release_assets/ATONIX-X1-amd64.AppImage \;
+          find artifacts -name "*.deb" -exec cp {} release_assets/ATONIX-X1-amd64.deb \;
+          find artifacts -name "app-release.apk" -exec cp {} release_assets/ATONIX-Mobile.apk \;
+          find artifacts -name "ATONIX-PC-win64.zip" -exec cp {} release_assets/ATONIX-PC-win64.zip \;
+          find artifacts -name "ATONIX-CLI-win64.zip" -exec cp {} release_assets/ATONIX-CLI-win64.zip \;
+
+          NOTES=$(git log -n 10 --pretty=format:"- %s" || echo "- Cross-platform ATONIX release ${TAG}")
+          DATE=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+          jq -n \
+            --arg version "$VERSION" \
+            --arg tag "$TAG" \
+            --arg releaseDate "$DATE" \
+            --arg notes "$NOTES" \
+            --arg base "$BASE_URL" \
+            '{
+              version: $version,
+              tag: $tag,
+              releaseDate: $releaseDate,
+              notes: $notes,
+              platforms: {
+                "windows-host": { url: ($base + "/ATONIX-Host-Setup-x64.exe"), fileName: "ATONIX-Host-Setup-x64.exe" },
+                "windows-pc": { url: ($base + "/ATONIX-PC-win64.zip"), fileName: "ATONIX-PC-win64.zip" },
+                "android": { url: ($base + "/ATONIX-Mobile.apk"), fileName: "ATONIX-Mobile.apk" },
+                "macos-arm64": { url: ($base + "/ATONIX-Mac-aarch64.dmg"), fileName: "ATONIX-Mac-aarch64.dmg" },
+                "linux-x64": { url: ($base + "/ATONIX-X1-amd64.AppImage"), fileName: "ATONIX-X1-amd64.AppImage" },
+                "linux-deb": { url: ($base + "/ATONIX-X1-amd64.deb"), fileName: "ATONIX-X1-amd64.deb" },
+                "cli": { url: ($base + "/ATONIX-CLI-win64.zip"), fileName: "ATONIX-CLI-win64.zip" }
+              }
+            }' > release_assets/updates.json
+          ls -lh release_assets/
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          name: ATONIX ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          generate_release_notes: true
+          files: release_assets/*

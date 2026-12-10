@@ -301,6 +301,12 @@ class _CompanionShellState extends State<CompanionShell>
   String _profStyle = 'Balanced & Clear';
   String? _googleBlockedMsg;
 
+  static const String _kAppVersion = '1.0.0';
+  bool _updateChecking = false;
+  bool _updateDownloading = false;
+  double? _updateProgress;
+  Map<String, dynamic>? _updateInfo;
+
   Color get _accent => Color(widget.config.accentHex);
   bool get _isDark => widget.palette.isDark;
   Color get _border => widget.palette.border;
@@ -352,6 +358,9 @@ class _CompanionShellState extends State<CompanionShell>
       if (show != _showSlashMenu && mounted) {
         setState(() => _showSlashMenu = show);
       }
+    });
+    Future.delayed(const Duration(seconds: 4), () {
+      if (mounted) _checkForUpdates(silent: true);
     });
     _initStoreAndConnect();
   }
@@ -2138,6 +2147,7 @@ class _CompanionShellState extends State<CompanionShell>
       'notifications' => 'Notifications',
       'safety' => 'Safety & Privacy',
       'history' => 'History & Data',
+      'updates' => 'Software Updates',
       _ => 'Settings',
     };
     final headerTitle = _activePage == 1
@@ -4341,6 +4351,14 @@ class _CompanionShellState extends State<CompanionShell>
             subtitle: '${_threads.length} chats · ${_memories.length} memories stored locally',
             subPageId: 'history',
           ),
+          _settingsCategoryTile(
+            icon: Icons.system_update_outlined,
+            title: 'Check for Updates',
+            subtitle: _updateInfo != null && _updateInfo!['updateAvailable'] == true
+                ? 'Update available: v${_updateInfo!['latestVersion']}'
+                : 'ATONIX Mobile v$_kAppVersion · Patch notes & downloads',
+            subPageId: 'updates',
+          ),
         ],
       );
     }
@@ -4766,6 +4784,263 @@ class _CompanionShellState extends State<CompanionShell>
             ),
           ],
         );
+      case 'updates':
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            _sectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.system_update_rounded, color: _accent, size: 28),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('ATONIX Mobile v$_kAppVersion',
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                            const SizedBox(height: 2),
+                            Text(
+                              _updateInfo == null
+                                  ? 'Check GitHub Releases & atonix.narotech.in for updates.'
+                                  : (_updateInfo!['updateAvailable'] == true
+                                      ? 'New version available: v${_updateInfo!['latestVersion']}'
+                                      : 'You are up to date (v${_updateInfo!['latestVersion']})'),
+                              style: TextStyle(fontSize: 12.5, color: _inkMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: _updateChecking || _updateDownloading ? null : () => _checkForUpdates(silent: false),
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: Text(_updateChecking ? 'Checking...' : 'Check for Updates'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _accent,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  if (_updateInfo != null && _updateInfo!['updateAvailable'] == true && (_updateInfo!['downloadUrl'] ?? '').toString().isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      onPressed: _updateDownloading ? null : () => _downloadUpdate(_updateInfo!),
+                      icon: const Icon(Icons.download_rounded, size: 18),
+                      label: Text(_updateDownloading
+                          ? 'Downloading${_updateProgress != null ? ' ${(_updateProgress! * 100).toStringAsFixed(0)}%' : '...'}'
+                          : 'Download APK v${_updateInfo!['latestVersion']}'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.black87,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ],
+                  if (_updateInfo != null && (_updateInfo!['notes'] ?? '').toString().isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: _bgSubtle,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Patch Notes (v${_updateInfo!['latestVersion']})',
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                          const SizedBox(height: 6),
+                          Text(_updateInfo!['notes'].toString(), style: TextStyle(fontSize: 12.5, color: _inkPrimary, height: 1.45)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        );
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  bool _isNewerVersion(String latest, String current) {
+    List<int> parse(String s) => s
+        .trim()
+        .replaceFirst(RegExp(r'^[vV]'), '')
+        .split(RegExp(r'[.\-+]'))
+        .map((e) => int.tryParse(e) ?? 0)
+        .toList();
+    final l = parse(latest);
+    final c = parse(current);
+    final maxLen = l.length > c.length ? l.length : c.length;
+    for (var i = 0; i < maxLen; i++) {
+      final lv = i < l.length ? l[i] : 0;
+      final cv = i < c.length ? c[i] : 0;
+      if (lv > cv) return true;
+      if (lv < cv) return false;
+    }
+    return false;
+  }
+
+  Future<void> _checkForUpdates({required bool silent}) async {
+    if (_updateChecking) return;
+    if (mounted) setState(() => _updateChecking = true);
+    try {
+      Map<String, dynamic>? parsed;
+      final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+      try {
+        final req = await client.getUrl(Uri.parse('https://api.github.com/repos/narotechindia-code/atonix/releases/latest'));
+        req.headers.set('User-Agent', 'ATONIX-Mobile-Updater/1.0');
+        final resp = await req.close();
+        if (resp.statusCode == 200) {
+          final body = await resp.transform(utf8.decoder).join();
+          final json = jsonDecode(body) as Map<String, dynamic>;
+          final tag = (json['tag_name'] ?? _kAppVersion).toString();
+          final latest = tag.replaceFirst(RegExp(r'^[vV]'), '');
+          String dlUrl = '';
+          String fileName = 'ATONIX-Mobile.apk';
+          final assets = (json['assets'] as List?) ?? [];
+          for (final a in assets) {
+            if (a is Map && (a['name'] ?? '').toString().endsWith('.apk')) {
+              dlUrl = (a['browser_download_url'] ?? '').toString();
+              fileName = (a['name'] ?? fileName).toString();
+              break;
+            }
+          }
+          parsed = {
+            'latestVersion': latest,
+            'updateAvailable': _isNewerVersion(latest, _kAppVersion),
+            'notes': (json['body'] ?? 'Bug fixes and improvements.').toString(),
+            'downloadUrl': dlUrl,
+            'fileName': fileName,
+          };
+        }
+      } catch (_) {}
+
+      if (parsed == null) {
+        final req = await client.getUrl(Uri.parse('https://atonix.narotech.in/updates.json'));
+        final resp = await req.close();
+        if (resp.statusCode == 200) {
+          final body = await resp.transform(utf8.decoder).join();
+          final json = jsonDecode(body) as Map<String, dynamic>;
+          final latest = (json['version'] ?? _kAppVersion).toString().replaceFirst(RegExp(r'^[vV]'), '');
+          final plat = (json['platforms'] as Map?)?['android'] as Map?;
+          var dlUrl = (plat?['url'] ?? '').toString();
+          if (dlUrl.startsWith('./')) {
+            dlUrl = 'https://atonix.narotech.in/${dlUrl.substring(2)}';
+          }
+          parsed = {
+            'latestVersion': latest,
+            'updateAvailable': _isNewerVersion(latest, _kAppVersion),
+            'notes': (json['notes'] ?? '').toString(),
+            'downloadUrl': dlUrl,
+            'fileName': (plat?['fileName'] ?? 'ATONIX-Mobile.apk').toString(),
+          };
+        }
+      }
+      client.close();
+
+      if (parsed != null && mounted) {
+        setState(() => _updateInfo = parsed);
+        if (parsed['updateAvailable'] == true) {
+          _showUpdateDialog(parsed);
+        } else if (!silent) {
+          _toast('ATONIX Mobile v$_kAppVersion is up to date');
+        }
+      } else if (!silent) {
+        _toast('Unable to reach update server');
+      }
+    } catch (e) {
+      if (!silent) _toast('Update check failed: $e');
+    } finally {
+      if (mounted) setState(() => _updateChecking = false);
+    }
+  }
+
+  void _showUpdateDialog(Map<String, dynamic> info) {
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Update Available · v${info['latestVersion']}'),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Current: v$_kAppVersion -> Latest: v${info['latestVersion']}',
+                  style: TextStyle(fontSize: 12.5, color: _inkMuted)),
+              const SizedBox(height: 10),
+              const Text('Patch Notes', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+              const SizedBox(height: 4),
+              Text((info['notes'] ?? 'Latest improvements.').toString(), style: const TextStyle(fontSize: 12.5)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Later')),
+          if ((info['downloadUrl'] ?? '').toString().isNotEmpty)
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                _downloadUpdate(info);
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: _accent, foregroundColor: Colors.black),
+              child: const Text('Download APK'),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _downloadUpdate(Map<String, dynamic> info) async {
+    final url = (info['downloadUrl'] ?? '').toString();
+    final fileName = (info['fileName'] ?? 'ATONIX-Mobile.apk').toString();
+    if (url.isEmpty) return;
+    setState(() {
+      _updateDownloading = true;
+      _updateProgress = 0;
+    });
+    try {
+      final dir = Directory('/storage/emulated/0/Download');
+      final targetDir = await dir.exists() ? dir : Directory.systemTemp;
+      final outFile = File('${targetDir.path}/$fileName');
+      final client = HttpClient();
+      final req = await client.getUrl(Uri.parse(url));
+      final resp = await req.close();
+      final total = resp.contentLength;
+      var downloaded = 0;
+      final sink = outFile.openWrite();
+      await for (final chunk in resp) {
+        sink.add(chunk);
+        downloaded += chunk.length;
+        if (total > 0 && mounted) {
+          setState(() => _updateProgress = (downloaded / total).clamp(0.0, 1.0));
+        }
+      }
+      await sink.close();
+      client.close();
+      _toast('Downloaded $fileName to ${targetDir.path}');
+    } catch (e) {
+      _toast('Download failed: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _updateDownloading = false;
+          _updateProgress = null;
+        });
+      }
     }
   }
 }
