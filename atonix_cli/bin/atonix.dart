@@ -134,7 +134,7 @@ Future<void> main(List<String> args) async {
       break;
     case '--version':
     case '-v':
-      stdout.writeln('ATONIX CLI v1.0.0');
+      stdout.writeln('ATONIX CLI v1.0.1');
       break;
     default:
       stderr.writeln('Unknown command: $cmd');
@@ -160,7 +160,7 @@ Usage:
 ''');
 }
 
-const String _kCliVersion = '1.0.0';
+const String _kCliVersion = '1.0.1';
 
 bool _isNewerCliVersion(String latest, String current) {
   List<int> parse(String s) => s
