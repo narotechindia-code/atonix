@@ -1511,7 +1511,15 @@ fn save_user_profile(
 }
 
 #[tauri::command]
-async fn search_huggingface_models(query: String) -> Result<Vec<HuggingFaceModelInfo>, String> {
+async fn search_huggingface_models(
+    state: State<'_, AppState>,
+    query: String,
+) -> Result<Vec<HuggingFaceModelInfo>, String> {
+    let snap = state.telemetry.poll_once(&state.llama);
+    let ram_mb = snap.ram_total_mb.value.unwrap_or(16384.0);
+    let vram_mb = snap.vram_total_mb.value.unwrap_or(0.0);
+    let max_compatible_bytes = (((ram_mb + vram_mb * 0.5) * 0.72) * 1024.0 * 1024.0) as u64;
+
     let q = query.trim();
     let encoded_q: String = q
         .bytes()
@@ -1522,10 +1530,10 @@ async fn search_huggingface_models(query: String) -> Result<Vec<HuggingFaceModel
         })
         .collect();
     let url = if encoded_q.is_empty() {
-        "https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=15&full=true".to_string()
+        "https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=25&full=true".to_string()
     } else {
         format!(
-            "https://huggingface.co/api/models?search={}&filter=gguf&sort=downloads&direction=-1&limit=15&full=true",
+            "https://huggingface.co/api/models?search={}&filter=gguf&sort=downloads&direction=-1&limit=25&full=true",
             encoded_q
         )
     };
@@ -1557,6 +1565,13 @@ async fn search_huggingface_models(query: String) -> Result<Vec<HuggingFaceModel
         if id.is_empty() {
             continue;
         }
+        let pipeline_tag = item.get("pipeline_tag").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+        if matches!(
+            pipeline_tag.as_str(),
+            "text-to-image" | "image-to-image" | "automatic-speech-recognition" | "text-to-speech" | "feature-extraction" | "sentence-similarity"
+        ) {
+            continue;
+        }
         let author = item.get("author").and_then(|v| v.as_str()).map(|s| s.to_string());
         let downloads = item.get("downloads").and_then(|v| v.as_u64()).unwrap_or(0);
         let likes = item.get("likes").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -1576,20 +1591,39 @@ async fn search_huggingface_models(query: String) -> Result<Vec<HuggingFaceModel
             for sib in siblings {
                 if let Some(fname) = sib.get("rfilename").and_then(|v| v.as_str()) {
                     let low = fname.to_lowercase();
-                    // Skip obsolete ARM repacked Q4_0_4_4 / Q4_0_4_8 / Q4_0_8_8 quantizations removed in llama.cpp
-                    if low.ends_with(".gguf")
-                        && !low.contains("q4_0_4_4")
-                        && !low.contains("q4_0_4_8")
-                        && !low.contains("q4_0_8_8")
-                    {
-                        let size = sib.get("size").and_then(|v| v.as_u64());
-                        gguf_files.push(HuggingFaceFileInfo {
-                            rfilename: fname.to_string(),
-                            size,
-                        });
+                    if !low.ends_with(".gguf") {
+                        continue;
                     }
+                    // Exclude obsolete ARM quantizations, split multi-file shards, and non-LLM auxiliary files
+                    if low.contains("q4_0_4_4")
+                        || low.contains("q4_0_4_8")
+                        || low.contains("q4_0_8_8")
+                        || low.contains("q4_0_128")
+                        || low.contains("-0000")
+                        || low.contains("-of-000")
+                        || low.contains("mmproj")
+                        || low.contains("imatrix")
+                    {
+                        continue;
+                    }
+                    let size = sib.get("size").and_then(|v| v.as_u64());
+                    if let Some(sz) = size {
+                        if sz > max_compatible_bytes {
+                            continue;
+                        }
+                    } else if low.contains("bf16") || low.contains("f16") || low.contains("f32") {
+                        // Skip unquantized full-precision files when size is unknown
+                        continue;
+                    }
+                    gguf_files.push(HuggingFaceFileInfo {
+                        rfilename: fname.to_string(),
+                        size,
+                    });
                 }
             }
+        }
+        if gguf_files.is_empty() {
+            continue;
         }
         // Sort popular single-file desktop quantizations first, split shards last
         gguf_files.sort_by_key(|f| {

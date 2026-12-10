@@ -413,13 +413,28 @@ impl LlamaManager {
                             .lock()
                             .ok()
                             .and_then(|logs| {
+                                let is_generic = |l: &str| {
+                                    let low = l.to_lowercase();
+                                    low.contains("exiting due to model loading error")
+                                        || low.ends_with("failed to load model")
+                                        || low.contains("failed to load model from")
+                                        || low.contains("common_init_: failed to load model")
+                                        || low.contains("load_model: failed to load model")
+                                        || low.contains("common_fit_params:")
+                                };
                                 logs.iter()
                                     .rev()
                                     .find(|l| {
-                                        l.contains(" E ")
-                                            || l.to_lowercase().contains("error")
-                                            || l.to_lowercase().contains("failed")
-                                            || l.contains("REMOVED")
+                                        !is_generic(l)
+                                            && (l.contains(" E ")
+                                                || l.to_lowercase().contains("error")
+                                                || l.to_lowercase().contains("unknown")
+                                                || l.contains("REMOVED"))
+                                    })
+                                    .or_else(|| {
+                                        logs.iter().rev().find(|l| {
+                                            l.contains(" E ") || l.to_lowercase().contains("error")
+                                        })
                                     })
                                     .cloned()
                             });
