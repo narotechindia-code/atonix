@@ -1875,9 +1875,9 @@ class _CompanionShellState extends State<CompanionShell>
                               children: [
                                 _modalInput('Full Name *', nameCtrl, 'e.g. Alex Rivera'),
                                 _buildNationSelector(nationCtrl, null,
-                                    label: 'Nation *', onChanged: () => setModalState(() {})),
+                                    label: 'Nation *', onChanged: () => setState(() {})),
                                 _buildLanguageSelector(langCtrl,
-                                    label: 'Languages *', onChanged: () => setModalState(() {})),
+                                    label: 'Languages *', onChanged: () => setState(() {})),
                                 _modalInput('Occupation', occCtrl, 'e.g. Engineer'),
                               ],
                             ),
