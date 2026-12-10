@@ -1,42 +1,68 @@
 <div align="center">
-  <img src="Assets/Logo/Logo.png" alt="ATONIX LLM Logo" width="96" />
+  <img src="Assets/Logo/Logo.png" alt="ATONIX LLM Logo" width="88" />
   <h1>ATONIX LLM</h1>
   <p><strong>Open-Source Local AI Software System by Narotech India</strong></p>
   <p>
-    <a href="https://atonix.narotech.in">Website</a> ·
-    <a href="https://atonix.narotech.in/web/">ATONIX Web</a> ·
-    <a href="https://github.com/narotechindia-code/atonix/releases/latest">Latest Release</a> ·
-    <a href="LICENSE">MIT License</a>
+    <a href="https://github.com/narotechindia-code/atonix/releases/latest">
+      <img src="https://img.shields.io/github/v/release/narotechindia-code/atonix?color=5ED321&label=Release&style=flat-square" alt="Latest Release" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-MIT-black?style=flat-square" alt="MIT License" />
+    </a>
+    <a href="https://atonix.narotech.in">
+      <img src="https://img.shields.io/badge/Website-atonix.narotech.in-5ED321?style=flat-square" alt="Website" />
+    </a>
+    <img src="https://img.shields.io/badge/Platforms-7%20Native%20Builds-111827?style=flat-square" alt="7 Native Builds" />
   </p>
+  <p>
+    <a href="https://atonix.narotech.in"><strong>Official Website</strong></a> ·
+    <a href="https://atonix.narotech.in/web/"><strong>Launch ATONIX Web</strong></a> ·
+    <a href="https://github.com/narotechindia-code/atonix/releases/latest"><strong>Download v1.0.3</strong></a> ·
+    <a href="https://github.com/narotechindia-code/atonix/releases"><strong>All Releases</strong></a>
+  </p>
+</div>
+
+<br />
+
+<div align="center">
+  <img src="Assets/Promo/atonix-banner.jpg" alt="ATONIX LLM Promotional Banner" width="100%" />
 </div>
 
 ---
 
-**ATONIX LLM** is a complete open-source software system developed by **Narotech India** to import, host, manage, and run local GGUF language models privately across desktop, mobile, web, and terminal environments.
+**ATONIX LLM** is a complete open-source local AI software system engineered by **Narotech India**. Import, manage, host, and run GGUF language models privately on your own hardware across **7 native platforms**—with zero cloud lock-in.
 
-## Ecosystem — 7 Platforms
+## 7 Native Platforms · One Local AI Core
 
-| Platform | Target | Description |
-| :--- | :--- | :--- |
-| **ATONIX Host** | Windows 10/11 (x64) | Flagship local GGUF workstation (Rust, Tauri 2, llama.cpp) with Agents, Virtual Hubs, Cross-Model Memory, Embedded WebView2 AI Browser, OpenAI-compatible LAN API (`:8080`), and live AMD/NVIDIA telemetry |
-| **ATONIX PC** | Windows 10/11 (x64) | Native Flutter desktop chat client with collapsible sidebar, Markdown/table rendering, live web search, and keyboard shortcuts |
-| **ATONIX Mobile** | Android (`.apk`) | ChatGPT-style Android companion with animated Voice Mode wave orb, speech-to-text, live web search, and real-time reply notifications |
-| **ATONIX Web** | PC & Mobile Browsers | Zero-install responsive web client hosted at [atonix.narotech.in/web](https://atonix.narotech.in/web/) |
-| **ATONIX CLI** | Terminal | Standalone terminal Host & Chat (`atonix serve`, `atonix chat`, `atonix update`) |
-| **ATONIX Mac** | macOS Apple Silicon | Native macOS Host build with WKWebView and Apple Metal GPU acceleration (`.dmg`) |
-| **ATONIX X1** | Linux (amd64) | Native Linux Host build with WebKitGTK (`.AppImage` & `.deb`) |
+<div align="center">
+  <img src="Assets/Promo/atonix-ecosystem.jpg" alt="ATONIX 7-Platform Ecosystem" width="100%" />
+</div>
+
+<br />
+
+| Platform | Target | Stack | Download |
+| :--- | :--- | :--- | :--- |
+| **ATONIX Host** | Windows 10/11 (x64) | Rust · Tauri 2 · React · llama.cpp | [Setup (.exe)](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-Host-Setup-x64.exe) |
+| **ATONIX PC** | Windows 10/11 (x64) | Flutter Desktop | [Portable (.zip)](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-PC-win64.zip) |
+| **ATONIX Mobile** | Android | Flutter + Native Kotlin | [Android (.apk)](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-Mobile.apk) |
+| **ATONIX Mac** | macOS Apple Silicon | Rust · Tauri 2 · Metal | [macOS (.dmg)](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-Mac-aarch64.dmg) |
+| **ATONIX X1** | Linux (amd64) | Rust · Tauri 2 · WebKitGTK | [AppImage](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-X1-amd64.AppImage) · [.deb](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-X1-amd64.deb) |
+| **ATONIX CLI** | Windows Terminal | Dart Native + llama-server | [CLI (.zip)](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-CLI-win64.zip) |
+| **ATONIX Web** | Any Browser | Zero-Install Web Client | [Open ATONIX Web](https://atonix.narotech.in/web/) |
 
 ## Key Capabilities
 
-- **Zero-Copy GGUF Library & Editable Profiles:** Parse GGUF headers directly, customize logos/tags/context windows without altering weights, and search/download models from Hugging Face with Pause/Resume/Cancel/Delete and disk-space checks.
-- **Custom Agents & Virtual Hubs:** Create up to 10 custom agents with `SKILLS.md`, rules, and real MCP servers; compose multiple agents + local RAG documents (PDF/DOCX/TXT/MD) into addressable Virtual Hub models.
-- **Cross-Model Shared Memory:** Persistent, client-isolated memory profiles shared seamlessly across different GGUF models and connected devices.
-- **AI-Controlled Embedded Browser:** Native WebView2 browser artifact with multi-tab research, DOM inspection, form filling, clicking, scrolling, highlighting, and manual Take Control takeover.
-- **Built-in Auto-Updater:** Automatic startup update checks, in-app **Update Available** pop-ups with patch notes, and **Check for Updates** in Settings across all platforms via GitHub Releases.
+- **Zero-Copy GGUF Library & System-Compatible Downloader:** Parse GGUF headers directly without duplicating multi-gigabyte files. Search and download compatible single-file GGUFs from Hugging Face filtered to your live RAM/VRAM with Pause, Resume, Cancel & Delete, and one-click loading.
+- **Custom Agents & Virtual Hubs:** Create up to 10 custom agents with `SKILLS.md`, rules, and real MCP servers; compose multiple agents and local RAG documents (`PDF`, `DOCX`, `TXT`, `MD`) into addressable Virtual Hub models.
+- **Cross-Model Shared Memory:** Persistent, client-isolated memory profiles shared across different GGUF models, Hubs, and paired devices.
+- **AI-Controlled Embedded Browser:** Native WebView2 browser artifact supporting multi-tab research, DOM inspection, form filling, clicking, scrolling, element highlighting, and instant manual **Take Control** takeover.
+- **OpenAI-Compatible Local & LAN API:** Serve `/v1/chat/completions`, `/v1/completions`, and `/v1/models` with Bearer API keys, token limits, and automatic port fallback (`8080–8090`).
+- **Vendor-Agnostic Hardware Telemetry:** Real-time GPU/CPU/RAM monitoring (AMD ADL, NVIDIA NVML, DXGI, Windows PDH) with explicit sensor sources.
+- **Cross-Platform Auto-Updater:** Built-in startup update checks, patch notes, and one-click installers across Host, Mac, X1, PC, Mobile, and CLI.
 
 ## Building from Source
 
-### ATONIX Host (Tauri 2 + Rust + React)
+### ATONIX Host / Mac / X1 (Tauri 2 + Rust + React)
 ```bash
 npm install
 npm run tauri build
@@ -56,7 +82,7 @@ dart pub get
 dart compile exe bin/atonix.dart -o atonix.exe
 ```
 
-## Developer
+## Developer & License
 
-Developed & maintained by **Narotech India** — [atonix.narotech.in](https://atonix.narotech.in).  
-Released under the [MIT License](LICENSE).
+Developed and maintained by **Narotech India** — [atonix.narotech.in](https://atonix.narotech.in).  
+Open-source software released under the [MIT License](LICENSE).
