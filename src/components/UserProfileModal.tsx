@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Globe, Upload, User, X } from 'lucide-react';
+import { GeoLanguageFields } from './GeoLanguageFields';
 import type { UserAccountProfile } from '../types/atonix';
 
 interface UserProfileModalProps {
@@ -198,35 +199,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               />
             </div>
 
-            <div>
-              <label className="field-label">Nation</label>
-              <input
-                className="input"
-                value={form.nation}
-                onChange={(e) => setForm((p) => ({ ...p, nation: e.target.value }))}
-                placeholder="e.g. India"
-              />
-            </div>
-
-            <div>
-              <label className="field-label">State / Region</label>
-              <input
-                className="input"
-                value={form.state}
-                onChange={(e) => setForm((p) => ({ ...p, state: e.target.value }))}
-                placeholder="e.g. Maharashtra"
-              />
-            </div>
-
-            <div>
-              <label className="field-label">Languages</label>
-              <input
-                className="input"
-                value={form.languages}
-                onChange={(e) => setForm((p) => ({ ...p, languages: e.target.value }))}
-                placeholder="e.g. English, Hindi"
-              />
-            </div>
+            <GeoLanguageFields
+              nation={form.nation}
+              state={form.state}
+              languages={form.languages}
+              onChangeNation={(val) => setForm((p) => ({ ...p, nation: val }))}
+              onChangeState={(val) => setForm((p) => ({ ...p, state: val }))}
+              onChangeLanguages={(val) => setForm((p) => ({ ...p, languages: val }))}
+            />
 
             <div>
               <label className="field-label">Occupation / Role</label>

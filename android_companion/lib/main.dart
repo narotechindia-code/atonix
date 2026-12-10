@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'geo_data.dart';
 import 'models.dart';
 
 void main() {
@@ -1873,8 +1874,10 @@ class _CompanionShellState extends State<CompanionShell>
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 _modalInput('Full Name *', nameCtrl, 'e.g. Alex Rivera'),
-                                _modalInput('Nation *', nationCtrl, 'e.g. India'),
-                                _modalInput('Languages *', langCtrl, 'e.g. English, Hindi'),
+                                _buildNationSelector(nationCtrl, null,
+                                    label: 'Nation *', onChanged: () => setModalState(() {})),
+                                _buildLanguageSelector(langCtrl,
+                                    label: 'Languages *', onChanged: () => setModalState(() {})),
                                 _modalInput('Occupation', occCtrl, 'e.g. Engineer'),
                               ],
                             ),
@@ -2954,9 +2957,12 @@ class _CompanionShellState extends State<CompanionShell>
         _sectionCard(
           child: Column(
             children: [
-              _modalInput('Nation', _profNationCtrl, 'e.g. India'),
-              _modalInput('State / Region', _profStateCtrl, 'e.g. Maharashtra'),
-              _modalInput('Languages', _profLangCtrl, 'e.g. English, Hindi'),
+              _buildNationSelector(_profNationCtrl, _profStateCtrl,
+                  label: 'Nation', onChanged: () => setState(() {})),
+              _buildStateSelector(_profNationCtrl, _profStateCtrl,
+                  label: 'State / Region', onChanged: () => setState(() {})),
+              _buildLanguageSelector(_profLangCtrl,
+                  label: 'Languages', onChanged: () => setState(() {})),
               _modalInput('Timezone', _profTzCtrl, 'e.g. Asia/Kolkata'),
             ],
           ),
@@ -4871,6 +4877,144 @@ class _CompanionShellState extends State<CompanionShell>
       default:
         return const SizedBox.shrink();
     }
+  }
+
+  Widget _buildNationSelector(
+    TextEditingController nationCtrl,
+    TextEditingController? stateCtrl, {
+    String label = 'Nation',
+    VoidCallback? onChanged,
+  }) {
+    final current = kWorldNations.contains(nationCtrl.text.trim()) ? nationCtrl.text.trim() : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<String>(
+        value: current,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: _bgSubtle,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: _border),
+          ),
+        ),
+        items: kWorldNations
+            .map((n) => DropdownMenuItem<String>(value: n, child: Text(n, overflow: TextOverflow.ellipsis)))
+            .toList(),
+        onChanged: (v) {
+          if (v == null) return;
+          nationCtrl.text = v;
+          if (stateCtrl != null) {
+            final validStates = kStatesByNation[v] ?? const [];
+            if (validStates.isNotEmpty && !validStates.contains(stateCtrl.text.trim())) {
+              stateCtrl.text = '';
+            }
+          }
+          onChanged?.call();
+        },
+      ),
+    );
+  }
+
+  Widget _buildStateSelector(
+    TextEditingController nationCtrl,
+    TextEditingController stateCtrl, {
+    String label = 'State / Region',
+    VoidCallback? onChanged,
+  }) {
+    final states = kStatesByNation[nationCtrl.text.trim()] ?? const <String>[];
+    if (states.isEmpty) {
+      return _modalInput(label, stateCtrl, 'Enter state / region');
+    }
+    final current = states.contains(stateCtrl.text.trim()) ? stateCtrl.text.trim() : null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DropdownButtonFormField<String>(
+        value: current,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          filled: true,
+          fillColor: _bgSubtle,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: _border),
+          ),
+        ),
+        items: states
+            .map((s) => DropdownMenuItem<String>(value: s, child: Text(s, overflow: TextOverflow.ellipsis)))
+            .toList(),
+        onChanged: (v) {
+          if (v == null) return;
+          stateCtrl.text = v;
+          onChanged?.call();
+        },
+      ),
+    );
+  }
+
+  Widget _buildLanguageSelector(
+    TextEditingController langCtrl, {
+    String label = 'Languages',
+    VoidCallback? onChanged,
+  }) {
+    final selected = langCtrl.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final available = kWorldLanguages.where((l) => !selected.contains(l)).toList();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (selected.isNotEmpty) ...[
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: selected
+                  .map((lang) => InputChip(
+                        label: Text(lang, style: const TextStyle(fontSize: 12.5)),
+                        onDeleted: () {
+                          final next = selected.where((l) => l != lang).toList();
+                          langCtrl.text = next.join(', ');
+                          onChanged?.call();
+                        },
+                      ))
+                  .toList(),
+            ),
+            const SizedBox(height: 8),
+          ],
+          DropdownButtonFormField<String>(
+            value: null,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: selected.isEmpty ? label : '$label (Add another)',
+              filled: true,
+              fillColor: _bgSubtle,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: _border),
+              ),
+            ),
+            items: available
+                .map((l) => DropdownMenuItem<String>(value: l, child: Text(l, overflow: TextOverflow.ellipsis)))
+                .toList(),
+            onChanged: (v) {
+              if (v == null || selected.contains(v)) return;
+              langCtrl.text = [...selected, v].join(', ');
+              onChanged?.call();
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   bool _isNewerVersion(String latest, String current) {

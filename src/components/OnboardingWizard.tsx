@@ -16,6 +16,7 @@ import {
   User,
 } from 'lucide-react';
 import { api } from '../api/tauriClient';
+import { GeoLanguageFields } from './GeoLanguageFields';
 import logoPng from '../assets/logo.png';
 import type {
   AppSettings,
@@ -439,33 +440,15 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     onChange={(e) => setProfile((p) => ({ ...p, dateOfBirth: e.target.value }))}
                   />
                 </div>
-                <div>
-                  <label className="field-label">Nation *</label>
-                  <input
-                    className="input"
-                    value={profile.nation}
-                    onChange={(e) => setProfile((p) => ({ ...p, nation: e.target.value }))}
-                    placeholder="e.g. India"
-                  />
-                </div>
-                <div>
-                  <label className="field-label">State / Region *</label>
-                  <input
-                    className="input"
-                    value={profile.state}
-                    onChange={(e) => setProfile((p) => ({ ...p, state: e.target.value }))}
-                    placeholder="e.g. Maharashtra"
-                  />
-                </div>
-                <div>
-                  <label className="field-label">Languages *</label>
-                  <input
-                    className="input"
-                    value={profile.languages}
-                    onChange={(e) => setProfile((p) => ({ ...p, languages: e.target.value }))}
-                    placeholder="e.g. English, Hindi"
-                  />
-                </div>
+                <GeoLanguageFields
+                  required
+                  nation={profile.nation}
+                  state={profile.state}
+                  languages={profile.languages}
+                  onChangeNation={(val) => setProfile((p) => ({ ...p, nation: val }))}
+                  onChangeState={(val) => setProfile((p) => ({ ...p, state: val }))}
+                  onChangeLanguages={(val) => setProfile((p) => ({ ...p, languages: val }))}
+                />
                 <div>
                   <label className="field-label">Occupation / Role *</label>
                   <input
