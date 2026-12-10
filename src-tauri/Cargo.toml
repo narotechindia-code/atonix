@@ -1,6 +1,6 @@
 [package]
 name = "atonix"
-version = "1.0.1"
+version = "1.0.2"
 description = "ATONIX — Local GGUF Model Manager, Host, and Hardware Monitor"
 authors = ["ATONIX"]
 edition = "2021"

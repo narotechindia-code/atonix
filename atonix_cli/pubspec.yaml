@@ -1,5 +1,5 @@
 name: atonix_cli
 description: ATONIX CLI for Host management and local AI Chat.
-version: 1.0.1
+version: 1.0.2
 environment:
   sdk: ^3.0.0

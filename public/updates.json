@@ -1,35 +1,35 @@
 {
-  "version": "1.0.1",
-  "tag": "v1.0.1",
-  "releaseDate": "2026-12-10T14:20:00Z",
-  "notes": "- Added full world Nations (195+), State/Province lists, and multi-select Languages across Host, Mac, X1, Mobile, and PC Profile & Onboarding\n- Cleaned public GitHub repository and added Narotech India README & MIT License\n- Fixed AI browser control action parsing, WebView2 DOM interaction, and chat tag stripping",
+  "version": "1.0.2",
+  "tag": "v1.0.2",
+  "releaseDate": "2026-12-10T15:00:00Z",
+  "notes": "- Fixed Windows UAC elevation (os error 740) when launching ATONIX Host installer from in-app updater\n- Fixed ATONIX Mobile APK auto-install via Android FileProvider & REQUEST_INSTALL_PACKAGES\n- Added automatic self-update & restart for ATONIX PC and `atonix update --install` for ATONIX CLI\n- Improved Linux AppImage/DEB launch handling for ATONIX X1",
   "platforms": {
     "windows-host": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.1/ATONIX-Host-Setup-x64.exe",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.2/ATONIX-Host-Setup-x64.exe",
       "fileName": "ATONIX-Host-Setup-x64.exe"
     },
     "windows-pc": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.1/ATONIX-PC-win64.zip",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.2/ATONIX-PC-win64.zip",
       "fileName": "ATONIX-PC-win64.zip"
     },
     "android": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.1/ATONIX-Mobile.apk",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.2/ATONIX-Mobile.apk",
       "fileName": "ATONIX-Mobile.apk"
     },
     "macos-arm64": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.1/ATONIX-Mac-aarch64.dmg",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.2/ATONIX-Mac-aarch64.dmg",
       "fileName": "ATONIX-Mac-aarch64.dmg"
     },
     "linux-x64": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.1/ATONIX-X1-amd64.AppImage",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.2/ATONIX-X1-amd64.AppImage",
       "fileName": "ATONIX-X1-amd64.AppImage"
     },
     "linux-deb": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.1/ATONIX-X1-amd64.deb",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.2/ATONIX-X1-amd64.deb",
       "fileName": "ATONIX-X1-amd64.deb"
     },
     "cli": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.1/ATONIX-CLI-win64.zip",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.2/ATONIX-CLI-win64.zip",
       "fileName": "ATONIX-CLI-win64.zip"
     }
   }

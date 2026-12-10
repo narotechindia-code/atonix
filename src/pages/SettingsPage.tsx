@@ -818,7 +818,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>
-                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v1.0.1'}
+                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v1.0.2'}
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                       {updateInfo

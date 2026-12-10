@@ -302,7 +302,7 @@ class _CompanionShellState extends State<CompanionShell>
   String _profStyle = 'Balanced & Clear';
   String? _googleBlockedMsg;
 
-  static const String _kAppVersion = '1.0.1';
+  static const String _kAppVersion = '1.0.2';
   bool _updateChecking = false;
   bool _updateDownloading = false;
   double? _updateProgress;
@@ -5156,8 +5156,11 @@ class _CompanionShellState extends State<CompanionShell>
       _updateProgress = 0;
     });
     try {
-      final dir = Directory('/storage/emulated/0/Download');
-      final targetDir = await dir.exists() ? dir : Directory.systemTemp;
+      String? cachePath;
+      try {
+        cachePath = await _pickerChannel.invokeMethod<String>('getCacheDir');
+      } catch (_) {}
+      final targetDir = (cachePath != null && cachePath.isNotEmpty) ? Directory(cachePath) : Directory.systemTemp;
       final outFile = File('${targetDir.path}/$fileName');
       final client = HttpClient();
       final req = await client.getUrl(Uri.parse(url));
@@ -5174,9 +5177,14 @@ class _CompanionShellState extends State<CompanionShell>
       }
       await sink.close();
       client.close();
-      _toast('Downloaded $fileName to ${targetDir.path}');
+      final res = await _pickerChannel.invokeMethod<String>('installApk', {'path': outFile.path});
+      if (res == 'PERMISSION_REQUIRED') {
+        _toast('Allow "Install unknown apps" for ATONIX Mobile, then tap Download again.');
+      } else {
+        _toast('Launching installer for $fileName...');
+      }
     } catch (e) {
-      _toast('Download failed: $e');
+      _toast('Update install failed: $e');
     } finally {
       if (mounted) {
         setState(() {

@@ -303,7 +303,7 @@ class _CompanionShellState extends State<CompanionShell>
   String _profStyle = 'Balanced & Clear';
   String? _googleBlockedMsg;
 
-  static const String _kAppVersion = '1.0.1';
+  static const String _kAppVersion = '1.0.2';
   bool _updateChecking = false;
   bool _updateDownloading = false;
   double? _updateProgress;
@@ -5288,16 +5288,18 @@ class _CompanionShellState extends State<CompanionShell>
       _updateProgress = 0;
     });
     try {
-      final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '';
-      final dlDir = home.isNotEmpty ? Directory('$home\\Downloads') : Directory.systemTemp;
-      final targetDir = await dlDir.exists() ? dlDir : Directory.systemTemp;
-      final outFile = File('${targetDir.path}\\$fileName');
+      final updateRoot = Directory('${Directory.systemTemp.path}\\atonix_pc_update');
+      if (await updateRoot.exists()) {
+        await updateRoot.delete(recursive: true);
+      }
+      await updateRoot.create(recursive: true);
+      final zipFile = File('${updateRoot.path}\\$fileName');
       final client = HttpClient();
       final req = await client.getUrl(Uri.parse(url));
       final resp = await req.close();
       final total = resp.contentLength;
       var downloaded = 0;
-      final sink = outFile.openWrite();
+      final sink = zipFile.openWrite();
       await for (final chunk in resp) {
         sink.add(chunk);
         downloaded += chunk.length;
@@ -5307,12 +5309,35 @@ class _CompanionShellState extends State<CompanionShell>
       }
       await sink.close();
       client.close();
-      _toast('Downloaded $fileName to ${targetDir.path}');
+
       if (Platform.isWindows) {
-        await Process.start('explorer.exe', ['/select,', outFile.path]);
+        final extractDir = Directory('${updateRoot.path}\\extracted');
+        final exRes = await Process.run('powershell', [
+          '-NoProfile',
+          '-Command',
+          "Expand-Archive -Path '${zipFile.path.replaceAll("'", "''")}' -DestinationPath '${extractDir.path.replaceAll("'", "''")}' -Force",
+        ]);
+        if (exRes.exitCode != 0) {
+          throw Exception('Extract failed: ${exRes.stderr}');
+        }
+        final appExe = Platform.resolvedExecutable;
+        final appDir = File(appExe).parent.path;
+        final cmdFile = File('${updateRoot.path}\\apply_update.cmd');
+        await cmdFile.writeAsString('''@echo off
+timeout /t 2 /nobreak >nul
+xcopy /E /Y /I "${extractDir.path}\\*" "$appDir\\" >nul
+start "" "$appExe"
+rd /s /q "${updateRoot.path}"
+''');
+        _toast('Installing update & restarting ATONIX PC...');
+        await Process.start('cmd', ['/c', 'start', '', '/min', cmdFile.path], mode: ProcessStartMode.detached);
+        await Future.delayed(const Duration(milliseconds: 400));
+        exit(0);
+      } else {
+        _toast('Downloaded $fileName to ${updateRoot.path}');
       }
     } catch (e) {
-      _toast('Download failed: $e');
+      _toast('Update install failed: $e');
     } finally {
       if (mounted) {
         setState(() {

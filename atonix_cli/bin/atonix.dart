@@ -134,7 +134,7 @@ Future<void> main(List<String> args) async {
       break;
     case '--version':
     case '-v':
-      stdout.writeln('ATONIX CLI v1.0.1');
+      stdout.writeln('ATONIX CLI v1.0.2');
       break;
     default:
       stderr.writeln('Unknown command: $cmd');
@@ -160,7 +160,7 @@ Usage:
 ''');
 }
 
-const String _kCliVersion = '1.0.1';
+const String _kCliVersion = '1.0.2';
 
 bool _isNewerCliVersion(String latest, String current) {
   List<int> parse(String s) => s
@@ -239,7 +239,32 @@ Future<void> _handleUpdate(List<String> args) async {
   }
   if (hasUpdate && dlUrl.isNotEmpty) {
     stdout.writeln('\nDownload URL: $dlUrl');
-    if (args.contains('--download')) {
+    if (args.contains('--install') && Platform.isWindows) {
+      final tmpDir = Directory('${Directory.systemTemp.path}\\atonix_cli_update');
+      if (await tmpDir.exists()) await tmpDir.delete(recursive: true);
+      await tmpDir.create(recursive: true);
+      final zipPath = '${tmpDir.path}\\$fileName';
+      stdout.writeln('Downloading $fileName...');
+      final req = await client.getUrl(Uri.parse(dlUrl));
+      final resp = await req.close();
+      await resp.pipe(File(zipPath).openWrite());
+      final extDir = '${tmpDir.path}\\extracted';
+      await Process.run('powershell', [
+        '-NoProfile',
+        '-Command',
+        "Expand-Archive -Path '$zipPath' -DestinationPath '$extDir' -Force",
+      ]);
+      final currentExe = Platform.resolvedExecutable;
+      final newExe = '$extDir\\atonix.exe';
+      if (await File(newExe).exists() && currentExe.toLowerCase().endsWith('.exe')) {
+        final cmdFile = File('${tmpDir.path}\\apply_cli_update.cmd');
+        await cmdFile.writeAsString('@echo off\r\ntimeout /t 1 /nobreak >nul\r\nmove /Y "$newExe" "$currentExe"\r\necho ATONIX CLI updated to v$latest!\r\n');
+        await Process.start('cmd', ['/c', 'start', '', '/min', cmdFile.path], mode: ProcessStartMode.detached);
+        stdout.writeln('Applying update to $currentExe...');
+      } else {
+        stdout.writeln('Extracted update to $extDir');
+      }
+    } else if (args.contains('--download')) {
       final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '.';
       final outPath = '$home${Platform.pathSeparator}Downloads${Platform.pathSeparator}$fileName';
       stdout.writeln('Downloading to $outPath ...');
@@ -249,7 +274,7 @@ Future<void> _handleUpdate(List<String> args) async {
       await resp.pipe(sink);
       stdout.writeln('Saved: $outPath');
     } else {
-      stdout.writeln('Run `atonix update --download` to download the new CLI package.');
+      stdout.writeln('Run `atonix update --install` (or `--download`) to update.');
     }
   }
   client.close();

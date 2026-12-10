@@ -2122,9 +2122,24 @@ async fn download_and_install_update(
 
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new(&dest_path)
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        let path_str = dest_path.to_string_lossy().to_string();
+        let ps_arg = format!("Start-Process -FilePath '{}'", path_str.replace('\'', "''"));
+        std::process::Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_arg])
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| format!("Failed to launch installer: {e}"))?;
+        let app_exit = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(600));
+            let state = app_exit.state::<AppState>();
+            let _ = state.llama.stop_model();
+            state.api.stop();
+            state.mcp.stop_all();
+            app_exit.exit(0);
+        });
     }
     #[cfg(target_os = "macos")]
     {
@@ -2139,10 +2154,16 @@ async fn download_and_install_update(
             let _ = std::process::Command::new("chmod")
                 .args(["+x", &dest_path.to_string_lossy()])
                 .status();
+            std::process::Command::new(&dest_path)
+                .spawn()
+                .map_err(|e| format!("Failed to launch AppImage: {e}"))?;
+        } else {
+            let launched = std::process::Command::new("xdg-open").arg(&dest_path).spawn().is_ok()
+                || std::process::Command::new("gio").args(["open", &dest_path.to_string_lossy()]).spawn().is_ok();
+            if !launched {
+                return Err(format!("Saved update to {}, please open it to install.", dest_path.display()));
+            }
         }
-        let _ = std::process::Command::new("xdg-open")
-            .arg(&dest_path)
-            .spawn();
     }
 
     Ok(dest_path.to_string_lossy().to_string())
