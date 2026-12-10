@@ -149,16 +149,50 @@ impl ApiServerManager {
             .layer(cors)
             .with_state(proxy_state);
 
-        let listener = tokio::net::TcpListener::bind(bind_addr).await.map_err(|e| {
-            let msg = format!("Failed to bind API server on {bind_addr}: {e}");
-            logger.error("API", &msg);
-            if let Ok(mut st) = self.status.lock() {
-                st.running = false;
-                st.last_error = Some(msg.clone());
+        let mut bound_port = port;
+        let mut bound_listener = None;
+        let mut last_err = None;
+        for candidate_port in port..=port.saturating_add(10) {
+            let candidate_addr: SocketAddr = format!("{host}:{candidate_port}")
+                .parse()
+                .map_err(|e| format!("Invalid API bind address {host}:{candidate_port}: {e}"))?;
+            match tokio::net::TcpListener::bind(candidate_addr).await {
+                Ok(l) => {
+                    bound_port = candidate_port;
+                    bound_listener = Some(l);
+                    break;
+                }
+                Err(e) => {
+                    last_err = Some(e);
+                }
             }
-            msg
-        })?;
-        logger.info("API", format!("Local API server listening on http://{bind_addr}"));
+        }
+        let listener = match bound_listener {
+            Some(l) => l,
+            None => {
+                let err_detail = last_err
+                    .map(|e| e.to_string())
+                    .unwrap_or_else(|| "Address already in use".to_string());
+                let msg = format!(
+                    "Port {port} is already in use (another ATONIX Host / tray window or app is using it). Close the other instance or change the API port. ({err_detail})"
+                );
+                logger.error("API", &msg);
+                if let Ok(mut st) = self.status.lock() {
+                    st.running = false;
+                    st.last_error = Some(msg.clone());
+                }
+                return Err(msg);
+            }
+        };
+        if bound_port != port {
+            logger.warn(
+                "API",
+                format!("Port {port} was already in use; API server bound on http://{host}:{bound_port} instead"),
+            );
+        } else {
+            logger.info("API", format!("Local API server listening on http://{host}:{bound_port}"));
+        }
+        let port = bound_port;
 
         let (tx, rx) = oneshot::channel::<()>();
         {
