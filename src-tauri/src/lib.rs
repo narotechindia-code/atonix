@@ -1575,7 +1575,13 @@ async fn search_huggingface_models(query: String) -> Result<Vec<HuggingFaceModel
         if let Some(siblings) = item.get("siblings").and_then(|v| v.as_array()) {
             for sib in siblings {
                 if let Some(fname) = sib.get("rfilename").and_then(|v| v.as_str()) {
-                    if fname.to_lowercase().ends_with(".gguf") {
+                    let low = fname.to_lowercase();
+                    // Skip obsolete ARM repacked Q4_0_4_4 / Q4_0_4_8 / Q4_0_8_8 quantizations removed in llama.cpp
+                    if low.ends_with(".gguf")
+                        && !low.contains("q4_0_4_4")
+                        && !low.contains("q4_0_4_8")
+                        && !low.contains("q4_0_8_8")
+                    {
                         let size = sib.get("size").and_then(|v| v.as_u64());
                         gguf_files.push(HuggingFaceFileInfo {
                             rfilename: fname.to_string(),
@@ -1585,6 +1591,27 @@ async fn search_huggingface_models(query: String) -> Result<Vec<HuggingFaceModel
                 }
             }
         }
+        // Sort popular single-file desktop quantizations first, split shards last
+        gguf_files.sort_by_key(|f| {
+            let low = f.rfilename.to_lowercase();
+            if low.contains("-0000") {
+                99
+            } else if low.contains("q4_k_m") {
+                0
+            } else if low.contains("q5_k_m") {
+                1
+            } else if low.contains("q4_k_s") {
+                2
+            } else if low.contains("q6_k") {
+                3
+            } else if low.contains("q8_0") {
+                4
+            } else if low.contains("q4_0") {
+                5
+            } else {
+                10
+            }
+        });
         models.push(HuggingFaceModelInfo {
             id,
             author,

@@ -408,7 +408,25 @@ impl LlamaManager {
                 if let Some(ref mut running) = *proc_guard {
                     if let Ok(Some(exit_status)) = running.child.try_wait() {
                         *proc_guard = None;
-                        let err_msg = format!("llama-server exited prematurely ({exit_status})");
+                        let detail = self
+                            .logs
+                            .lock()
+                            .ok()
+                            .and_then(|logs| {
+                                logs.iter()
+                                    .rev()
+                                    .find(|l| {
+                                        l.contains(" E ")
+                                            || l.to_lowercase().contains("error")
+                                            || l.to_lowercase().contains("failed")
+                                            || l.contains("REMOVED")
+                                    })
+                                    .cloned()
+                            });
+                        let err_msg = match detail {
+                            Some(d) => format!("llama-server exited ({exit_status}): {d}"),
+                            None => format!("llama-server exited prematurely ({exit_status})"),
+                        };
                         self.logger.error("Backend", &err_msg);
                         let mut st = self.state.lock().map_err(|e| e.to_string())?;
                         st.status = BackendStatusState::Error;
