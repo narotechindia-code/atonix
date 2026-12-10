@@ -266,6 +266,14 @@ class _CompanionShellState extends State<CompanionShell>
   String _memorySearch = '';
   String _memoryCatFilter = 'All';
   String _modelSearch = '';
+  final TextEditingController _hfQueryCtrl = TextEditingController();
+  bool _hfSearching = false;
+  List<Map<String, dynamic>> _hfRepos = [];
+  String? _hfDownloadingKey;
+  String? _hfPausedKey;
+  int _hfDownloadedBytes = 0;
+  int? _hfTotalBytes;
+  HttpClient? _hfHttpClient;
   String? _pendingAttName;
   String? _pendingAttText;
   String? _pendingImageB64;
@@ -3112,9 +3120,444 @@ class _CompanionShellState extends State<CompanionShell>
                 ),
               );
             }),
+          const SizedBox(height: 20),
+          Text('DOWNLOAD GGUF MODELS (HUGGING FACE)',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _inkMuted)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _hfQueryCtrl,
+                  onSubmitted: _searchHfRepos,
+                  decoration: InputDecoration(
+                    hintText: 'Search Hugging Face GGUF (e.g. Qwen, Gemma, Llama)...',
+                    prefixIcon: const Icon(Icons.travel_explore_rounded, size: 19),
+                    isDense: true,
+                    filled: true,
+                    fillColor: _bgSubtle,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: _border),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: _border),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _accent,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                ),
+                onPressed: _hfSearching ? null : () => _searchHfRepos(_hfQueryCtrl.text),
+                child: Text(_hfSearching ? '...' : 'Search', style: const TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          for (final repo in _hfRepos)
+            _sectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (repo['id'] as String?) ?? '',
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  for (final f in ((repo['ggufFiles'] as List<dynamic>?) ?? const []).take(6))
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: widget.palette.bgPage,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: _border),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  (f['rfilename'] as String?) ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                                ),
+                                if (f['size'] != null)
+                                  Text(_fmtBytes((f['size'] as num).toInt()),
+                                      style: TextStyle(fontSize: 11, color: _inkMuted)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                            ),
+                            onPressed: () => _openHfViewMore(repo, Map<String, dynamic>.from(f as Map)),
+                            child: const Text('View More', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  String _fmtBytes(int bytes) {
+    if (bytes >= 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
+    if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    return '${(bytes / 1024).toStringAsFixed(0)} KB';
+  }
+
+  String _resolveDownloadDir() {
+    if (Platform.isWindows) {
+      final home = Platform.environment['USERPROFILE'] ?? Directory.systemTemp.path;
+      return '$home\\Downloads\\ATONIX-Models';
+    }
+    const dl = '/storage/emulated/0/Download/ATONIX-Models';
+    if (Directory('/storage/emulated/0/Download').existsSync()) return dl;
+    return '${Directory.systemTemp.path}/ATONIX-Models';
+  }
+
+  Future<int?> _getFreeDiskBytes(String dirPath) async {
+    try {
+      if (Platform.isWindows) {
+        final drive = dirPath.length >= 2 && dirPath[1] == ':' ? dirPath[0] : 'C';
+        final p = await Process.run('powershell', [
+          '-NoProfile',
+          '-Command',
+          '(Get-PSDrive -Name "$drive").Free',
+        ]);
+        return int.tryParse(p.stdout.toString().trim());
+      } else {
+        final p = await Process.run('df', ['-k', Directory(dirPath).existsSync() ? dirPath : '/data']);
+        final lines = p.stdout.toString().trim().split('\n');
+        if (lines.length >= 2) {
+          final cols = lines.last.trim().split(RegExp(r'\s+'));
+          if (cols.length >= 4) {
+            final kb = int.tryParse(cols[3]);
+            if (kb != null) return kb * 1024;
+          }
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> _searchHfRepos(String q) async {
+    setState(() => _hfSearching = true);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    try {
+      final trimmed = q.trim();
+      final url = trimmed.isEmpty
+          ? 'https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=10&full=true'
+          : 'https://huggingface.co/api/models?search=${Uri.encodeQueryComponent(trimmed)}&filter=gguf&sort=downloads&direction=-1&limit=10&full=true';
+      final req = await client.getUrl(Uri.parse(url));
+      req.headers.set('User-Agent', 'ATONIX/1.0');
+      final resp = await req.close();
+      if (resp.statusCode == 200) {
+        final list = jsonDecode(await resp.transform(utf8.decoder).join()) as List<dynamic>;
+        final parsed = <Map<String, dynamic>>[];
+        for (final item in list) {
+          if (item is! Map) continue;
+          final sibs = (item['siblings'] as List<dynamic>? ?? [])
+              .whereType<Map>()
+              .where((s) => ((s['rfilename'] as String?) ?? '').toLowerCase().endsWith('.gguf'))
+              .map((s) => {'rfilename': s['rfilename'], 'size': s['size']})
+              .toList();
+          if (sibs.isNotEmpty) {
+            parsed.add({
+              'id': item['id'],
+              'author': item['author'],
+              'ggufFiles': sibs,
+            });
+          }
+        }
+        if (mounted) setState(() => _hfRepos = parsed);
+      }
+    } catch (e) {
+      _toast('HF Search error: $e', error: true);
+    } finally {
+      client.close();
+      if (mounted) setState(() => _hfSearching = false);
+    }
+  }
+
+  Future<void> _openHfViewMore(Map<String, dynamic> repo, Map<String, dynamic> file) async {
+    final repoId = (repo['id'] as String?) ?? '';
+    final rfilename = (file['rfilename'] as String?) ?? '';
+    final cleanName = rfilename.split('/').last.replaceAll(RegExp(r'\.gguf$', caseSensitive: false), '');
+    final publisher = (repo['author'] as String?) ?? repoId.split('/').first;
+    final low = '$repoId $cleanName'.toLowerCase();
+    final developer = low.contains('qwen')
+        ? 'Alibaba Qwen'
+        : low.contains('llama')
+            ? 'Meta AI'
+            : low.contains('gemma')
+                ? 'Google DeepMind'
+                : low.contains('mistral') || low.contains('mixtral')
+                    ? 'Mistral AI'
+                    : low.contains('deepseek')
+                        ? 'DeepSeek'
+                        : low.contains('phi')
+                            ? 'Microsoft'
+                            : publisher;
+    final paramM = RegExp(r'\b(\d+(?:\.\d+)?[BM](?:-A\d+(?:\.\d+)?[BM])?)\b', caseSensitive: false)
+        .firstMatch('$repoId $cleanName');
+    final params = paramM != null ? paramM.group(1)!.toUpperCase() : 'N/A';
+    final quantM = RegExp(r'\b(BF16|F16|Q\d+_K_[A-Z]+|Q\d+_\d+|IQ\d+_[A-Z]+)\b', caseSensitive: false)
+        .firstMatch(cleanName);
+    final quant = quantM != null ? quantM.group(1)!.toUpperCase() : 'GGUF';
+
+    int? modelSize = (file['size'] as num?)?.toInt();
+    final dlDir = _resolveDownloadDir();
+    int? freeBytes = await _getFreeDiskBytes(dlDir);
+
+    if (modelSize == null) {
+      final hc = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+      try {
+        final req = await hc.headUrl(Uri.parse('https://huggingface.co/$repoId/resolve/main/$rfilename'));
+        req.headers.set('User-Agent', 'ATONIX/1.0');
+        final r = await req.close();
+        if (r.contentLength > 0) modelSize = r.contentLength;
+      } catch (_) {
+      } finally {
+        hc.close();
+      }
+    }
+    if (!mounted) return;
+
+    final key = '$repoId/$rfilename';
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) {
+          final isDl = _hfDownloadingKey == key;
+          final isPaused = _hfPausedKey == key;
+          final reqBytes = modelSize ?? _hfTotalBytes ?? 0;
+          final pctSpace = (freeBytes != null && freeBytes > 0 && reqBytes > 0)
+              ? (reqBytes / freeBytes).clamp(0.04, 1.0)
+              : 0.08;
+          final dlPct = (_hfTotalBytes != null && _hfTotalBytes! > 0)
+              ? (_hfDownloadedBytes / _hfTotalBytes!).clamp(0.0, 1.0)
+              : 0.0;
+
+          return Dialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('MODEL DETAILS',
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _accent)),
+                              const SizedBox(height: 4),
+                              Text(cleanName, style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 10),
+                              Text('Developer: $developer', style: TextStyle(fontSize: 12.5, color: _inkPrimary)),
+                              Text('Publisher: $publisher', style: TextStyle(fontSize: 12.5, color: _inkPrimary)),
+                              Text('Parameters: $params', style: TextStyle(fontSize: 12.5, color: _inkPrimary)),
+                              Text('Model Size: ${reqBytes > 0 ? _fmtBytes(reqBytes) : "Unknown"}',
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            color: _softAccent,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: _accent.withOpacity(0.45)),
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              CircleAvatar(
+                                radius: 21,
+                                backgroundColor: _accent,
+                                child: Text(
+                                  developer.substring(0, 1).toUpperCase(),
+                                  style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(quant, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: _accent)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: _bgSubtle,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: _border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Available: ${freeBytes != null ? _fmtBytes(freeBytes) : "N/A"}',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                              Text('Required: ${reqBytes > 0 ? _fmtBytes(reqBytes) : "Unknown"}',
+                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          LinearProgressIndicator(
+                            value: pctSpace,
+                            minHeight: 7,
+                            borderRadius: BorderRadius.circular(999),
+                            backgroundColor: _border,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              (freeBytes != null && reqBytes > freeBytes) ? Colors.redAccent : _accent,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text('Location: $dlDir',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 11.5, color: _inkMuted)),
+                        ],
+                      ),
+                    ),
+                    if (isDl || isPaused) ...[
+                      const SizedBox(height: 12),
+                      LinearProgressIndicator(
+                        value: dlPct,
+                        minHeight: 6,
+                        borderRadius: BorderRadius.circular(999),
+                        backgroundColor: _border,
+                        valueColor: AlwaysStoppedAnimation<Color>(_accent),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${isPaused ? "Paused" : "Downloading"} · ${(dlPct * 100).round()}% (${_fmtBytes(_hfDownloadedBytes)})',
+                        style: TextStyle(fontSize: 11.5, color: _inkMuted, fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: isDl ? Colors.orange : _accent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                      ),
+                      onPressed: () {
+                        if (isDl) {
+                          _hfHttpClient?.close(force: true);
+                          setState(() {
+                            _hfDownloadingKey = null;
+                            _hfPausedKey = key;
+                          });
+                          setDlg(() {});
+                        } else {
+                          _startHfDownload(repoId, rfilename, dlDir, () {
+                            if (ctx.mounted) setDlg(() {});
+                          });
+                        }
+                      },
+                      icon: Icon(isDl ? Icons.pause_rounded : Icons.download_rounded, size: 18),
+                      label: Text(
+                        isDl ? 'Pause' : (isPaused ? 'Resume Download' : 'Download'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _startHfDownload(String repoId, String rfilename, String dlDir, VoidCallback onTick) async {
+    final key = '$repoId/$rfilename';
+    final name = rfilename.split('/').last;
+    await Directory(dlDir).create(recursive: true);
+    final partFile = File('$dlDir${Platform.pathSeparator}$name.part');
+    final finalFile = File('$dlDir${Platform.pathSeparator}$name');
+    final existing = await partFile.exists() ? await partFile.length() : 0;
+
+    setState(() {
+      _hfDownloadingKey = key;
+      _hfPausedKey = null;
+      _hfDownloadedBytes = existing;
+    });
+    onTick();
+
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    _hfHttpClient = client;
+    try {
+      final req = await client.getUrl(Uri.parse('https://huggingface.co/$repoId/resolve/main/$rfilename'));
+      req.headers.set('User-Agent', 'ATONIX/1.0');
+      if (existing > 0) req.headers.set('Range', 'bytes=$existing-');
+      final resp = await req.close();
+      final isPartial = resp.statusCode == 206;
+      final offset = isPartial ? existing : 0;
+      _hfTotalBytes = resp.contentLength > 0 ? resp.contentLength + offset : null;
+      final sink = partFile.openWrite(mode: isPartial ? FileMode.append : FileMode.write);
+      var count = offset;
+      await for (final chunk in resp) {
+        if (_hfDownloadingKey != key) break;
+        sink.add(chunk);
+        count += chunk.length;
+        _hfDownloadedBytes = count;
+        onTick();
+      }
+      await sink.flush();
+      await sink.close();
+      if (_hfDownloadingKey == key) {
+        await partFile.rename(finalFile.path);
+        if (mounted) {
+          setState(() {
+            _hfDownloadingKey = null;
+            _hfPausedKey = null;
+          });
+        }
+        onTick();
+        _toast('Downloaded $name');
+      }
+    } catch (e) {
+      if (_hfPausedKey != key) _toast('Download paused/stopped');
+    } finally {
+      client.close();
+      _hfHttpClient = null;
+    }
   }
 
   Widget _buildMemoryTab() {

@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ATONIX — Run AI Models Locally</title>
+    <title>ATONIX — Run AI Models Locally Everywhere</title>
     <meta
       name="description"
-      content="Full-stack local GGUF model hosting, OpenAI-compatible API, and real-time hardware telemetry for Windows — powered by llama.cpp and Rust."
+      content="The complete local AI suite: ATONIX Host, ATONIX PC, ATONIX Mobile, ATONIX Web, ATONIX CLI, ATONIX Mac, and ATONIX X1."
     />
     <link rel="icon" type="image/png" href="./logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,17 +28,30 @@
           </a>
 
           <nav class="nav-links" aria-label="Primary">
+            <a href="#versions" class="nav-link">All 7 Versions</a>
             <a href="#platform" class="nav-link">Platform</a>
-            <a href="#download" class="nav-link">Windows x64</a>
+            <a href="./web/" class="nav-link">ATONIX Web</a>
           </nav>
+
+          <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+          </button>
         </div>
 
         <div class="nav-connector" aria-hidden="true"></div>
 
         <div class="nav-pill-right">
-          <a href="#platform" class="mono-link">DOCS</a>
-          <a href="#download" class="btn btn-dark btn-nav">DOWNLOAD</a>
+          <a href="./web/" class="mono-link">OPEN WEB</a>
+          <a href="#versions" class="btn btn-dark btn-nav">DOWNLOADS</a>
         </div>
+      </div>
+
+      <!-- Mobile & Tablet Dropdown Menu -->
+      <div id="mobileDrawer" class="mobile-drawer" hidden>
+        <a href="#versions" class="mobile-nav-link">All 7 Versions</a>
+        <a href="#platform" class="mobile-nav-link">Platform</a>
+        <a href="./web/" class="mobile-nav-link">Open ATONIX Web</a>
+        <a href="#download" class="btn btn-dark mobile-cta">Download Suite</a>
       </div>
     </header>
 
@@ -49,22 +62,22 @@
         <div class="container hero-grid">
           <div class="hero-left reveal">
             <div class="announce-pill">
-              <span class="announce-tag">NEW</span>
-              <span class="announce-text">ATONIX v1.0.0 for Windows x64 →</span>
+              <span class="announce-tag">7 APPS</span>
+              <span class="announce-text">Windows · macOS · Linux · Android · Web · CLI →</span>
             </div>
 
             <h1 class="hero-h1">
               <span class="h1-solid">Run what's next</span>
-              <span class="h1-muted">on your Local AI Host</span>
+              <span class="h1-muted">on your Local AI Suite</span>
             </h1>
 
             <p class="hero-sub">
-              Full-stack GGUF hosting, OpenAI-compatible API, and real-time GPU telemetry—built with Rust, Tauri, and llama.cpp.
+              Host GGUF models with ATONIX Host, Mac, X1, or standalone CLI—and chat seamlessly across ATONIX PC, Mobile, and Web.
             </p>
 
             <div class="hero-ctas">
-              <a href="#download" class="btn btn-dark">DOWNLOAD SETUP</a>
-              <a href="#platform" class="btn btn-light">EXPLORE PLATFORM</a>
+              <a href="#versions" class="btn btn-dark">EXPLORE ALL 7 VERSIONS</a>
+              <a href="./web/" class="btn btn-light">LAUNCH ATONIX WEB</a>
             </div>
           </div>
 
@@ -72,15 +85,15 @@
             <div class="geo-stage">
               <div class="callout c-top">
                 <span class="callout-dot"></span>
-                <span class="mono-label">VULKAN &amp; CPU OFFLOADING</span>
+                <span class="mono-label">HOST · MAC · X1 · CLI</span>
               </div>
               <div class="callout c-mid">
                 <span class="callout-dot"></span>
-                <span class="mono-label">LOCAL OPENAI API :8080</span>
+                <span class="mono-label">OPENAI API :8080</span>
               </div>
               <div class="callout c-bot">
                 <span class="callout-dot"></span>
-                <span class="mono-label">AMD ADL / NVIDIA NVML</span>
+                <span class="mono-label">PC · MOBILE · WEB</span>
               </div>
 
               <svg class="geo-svg" viewBox="0 0 480 380" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -102,32 +115,176 @@
                     <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.65" />
                   </linearGradient>
                 </defs>
-                <!-- Central translucent disc -->
                 <circle cx="220" cy="205" r="108" fill="url(#gGlass)" stroke="#93C5FD" stroke-width="1.5" />
-                <!-- Left blue/purple tilted disc -->
                 <ellipse cx="145" cy="225" rx="34" ry="86" transform="rotate(-18 145 225)" fill="url(#gBlue)" />
                 <ellipse cx="145" cy="255" rx="76" ry="22" transform="rotate(-14 145 255)" fill="url(#gPurple)" />
-                <!-- Connector bar -->
                 <path d="M235 168 L365 132 L385 154 L255 190 Z" fill="url(#gPurple)" opacity="0.92" />
-                <!-- Right coral hexagon -->
                 <polygon points="348,80 398,108 398,176 348,204 298,176 298,108" fill="url(#gCoral)" />
               </svg>
             </div>
           </div>
         </div>
 
-        <!-- Trusted / Supported Stack Strip -->
         <div class="container stack-strip">
           <span class="mono-eyebrow">POWERED BY</span>
           <div class="stack-logos">
             <span>llama.cpp</span>
             <span>Tauri 2</span>
+            <span>Flutter</span>
             <span>Rust</span>
-            <span>Vulkan GPU</span>
+            <span>Vulkan / Metal</span>
             <span>OpenAI API</span>
             <span>AMD ADL</span>
             <span>NVIDIA NVML</span>
-            <span>SQLite</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- All 7 Versions Cinematic Depth-of-Field Slider -->
+      <section id="versions" class="versions-section">
+        <div class="container">
+          <div class="centered-head reveal">
+            <span class="mono-eyebrow">ECOSYSTEM</span>
+            <h2 class="section-h2" style="margin-top:8px;">7 native builds. One local AI core.</h2>
+            <p class="section-sub">
+              Swipe or click through every platform build—Windows, macOS, Linux, Android, Web, and Terminal.
+            </p>
+          </div>
+        </div>
+
+        <div class="dof-stage-wrap reveal">
+          <button id="dofPrev" class="dof-arrow dof-prev" aria-label="Previous version">‹</button>
+          <button id="dofNext" class="dof-arrow dof-next" aria-label="Next version">›</button>
+
+          <div class="dof-viewport" id="dofViewport">
+            <!-- 0: ATONIX Host -->
+            <article class="dof-card" data-index="0">
+              <div class="dof-card-head">
+                <div class="os-badge os-win">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z"/></svg>
+                </div>
+                <span class="vc-role">FLAGSHIP HOST</span>
+              </div>
+              <h3 class="dof-title">ATONIX Host</h3>
+              <p class="dof-sub">Windows 10 &amp; 11 (x64)</p>
+              <p class="dof-desc">
+                Complete local GGUF workstation powered by Rust, Tauri 2, and llama.cpp—with Agents, Hubs, Cross-Model Memory, Embedded Browser, and live AMD/NVIDIA telemetry.
+              </p>
+              <div class="dof-chips"><span>Vulkan GPU</span><span>OpenAI API :8080</span><span>Agents &amp; Hubs</span></div>
+              <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" class="btn btn-dark dof-cta">DOWNLOAD SETUP (.EXE)</a>
+            </article>
+
+            <!-- 1: ATONIX PC -->
+            <article class="dof-card" data-index="1">
+              <div class="dof-card-head">
+                <div class="os-badge os-win">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.5 4.2L21 2.8V11.5H11.5V4.2ZM3 12.5H10.5V19.6L3 18.5V12.5ZM11.5 12.5H21V21.2L11.5 19.8V12.5Z"/></svg>
+                </div>
+                <span class="vc-role">DESKTOP CLIENT</span>
+              </div>
+              <h3 class="dof-title">ATONIX PC</h3>
+              <p class="dof-sub">Windows 10 &amp; 11 (x64)</p>
+              <p class="dof-desc">
+                Native Flutter desktop chat app with collapsible sidebar, centered Markdown reader, live web search, and keyboard shortcuts.
+              </p>
+              <div class="dof-chips"><span>Flutter Native</span><span>Ctrl+N</span><span>6 Themes</span></div>
+              <a href="./downloads/ATONIX-PC-win64.zip" download="ATONIX-PC-win64.zip" class="btn btn-dark dof-cta">DOWNLOAD PC (.ZIP)</a>
+            </article>
+
+            <!-- 2: ATONIX Mobile -->
+            <article class="dof-card" data-index="2">
+              <div class="dof-card-head">
+                <div class="os-badge os-android">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.29-.55-.38-.84-.22-.3.16-.42.54-.26.85l1.84 3.18C3.83 10.97 2.13 13.67 2 16.8h20c-.13-3.13-1.83-5.83-4.4-7.32zM7 14c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm10 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>
+                </div>
+                <span class="vc-role">MOBILE APP</span>
+              </div>
+              <h3 class="dof-title">ATONIX Mobile</h3>
+              <p class="dof-sub">Android Companion (.APK)</p>
+              <p class="dof-desc">
+                ChatGPT-style Android companion with animated Voice Mode wave orb, speech-to-text, live web search, and real-time reply notifications.
+              </p>
+              <div class="dof-chips"><span>Voice Orb</span><span>Push Alerts</span><span>LAN Sync</span></div>
+              <a href="https://github.com/narotechindia-code/atonix" target="_blank" rel="noopener noreferrer" class="btn btn-light dof-cta">GET ANDROID APK</a>
+            </article>
+
+            <!-- 3: ATONIX Web -->
+            <article class="dof-card dof-card-dark" data-index="3">
+              <div class="dof-card-head">
+                <div class="os-badge os-web">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+                </div>
+                <span class="vc-role vc-role-dark">INSTANT WEB</span>
+              </div>
+              <h3 class="dof-title">ATONIX Web</h3>
+              <p class="dof-sub">PC, Tablet &amp; Mobile Browsers</p>
+              <p class="dof-desc">
+                Zero-install responsive web client. Stream directly from your ATONIX Host or standalone CLI over localhost or LAN from any browser.
+              </p>
+              <div class="dof-chips"><span>Zero Install</span><span>Tables &amp; Code</span><span>Responsive</span></div>
+              <a href="./web/" class="btn btn-green-glow dof-cta">LAUNCH ATONIX WEB →</a>
+            </article>
+
+            <!-- 4: ATONIX CLI -->
+            <article class="dof-card" data-index="4">
+              <div class="dof-card-head">
+                <div class="os-badge os-cli">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                </div>
+                <span class="vc-role">STANDALONE</span>
+              </div>
+              <h3 class="dof-title">ATONIX CLI</h3>
+              <p class="dof-sub">Windows Terminal + llama-server</p>
+              <p class="dof-desc">
+                Independent terminal Host &amp; Chat with bundled llama-server. Serve GGUF models on LAN and stream chat without opening the GUI Host.
+              </p>
+              <div class="dof-chips"><span>atonix serve</span><span>atonix chat</span><span>No GUI Needed</span></div>
+              <a href="./downloads/ATONIX-CLI-win64.zip" download="ATONIX-CLI-win64.zip" class="btn btn-dark dof-cta">DOWNLOAD CLI (.ZIP)</a>
+            </article>
+
+            <!-- 5: ATONIX Mac -->
+            <article class="dof-card" data-index="5">
+              <div class="dof-card-head">
+                <div class="os-badge os-apple">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.33c.64-.78 1.08-1.86.96-2.94-.93.04-2.06.62-2.72 1.4-.58.68-1.1 1.79-.96 2.84 1.04.08 2.09-.53 2.72-1.3"/></svg>
+                </div>
+                <span class="vc-role">METAL HOST</span>
+              </div>
+              <h3 class="dof-title">ATONIX Mac</h3>
+              <p class="dof-sub">macOS Apple Silicon (.DMG)</p>
+              <p class="dof-desc">
+                Native macOS build of ATONIX Host powered by WKWebView and Apple Metal GPU acceleration for M1/M2/M3/M4 Macs.
+              </p>
+              <div class="dof-chips"><span>Apple Silicon</span><span>Metal GPU</span><span>.DMG Bundle</span></div>
+              <a href="./downloads/ATONIX-Mac-aarch64.dmg" download="ATONIX-Mac-aarch64.dmg" class="btn btn-dark dof-cta">DOWNLOAD MAC (.DMG)</a>
+            </article>
+
+            <!-- 6: ATONIX X1 -->
+            <article class="dof-card" data-index="6">
+              <div class="dof-card-head">
+                <div class="os-badge os-linux">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-2.5 0-4 2.1-4 4.8 0 1.4.4 2.5.1 3.7-.4 1.4-1.8 2.8-2.2 4.6-.4 1.9.3 3.7 1.7 4.7.8.6 1.7.7 2.4.7h4c.7 0 1.6-.1 2.4-.7 1.4-1 2.1-2.8 1.7-4.7-.4-1.8-1.8-3.2-2.2-4.6-.3-1.2.1-2.3.1-3.7C16 4.1 14.5 2 12 2zm-1.5 4.2a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zm3 0a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6zM12 8.5c1 .4 1.5 1 1.5 1.4 0 .5-.7.9-1.5.9s-1.5-.4-1.5-.9c0-.4.5-1 1.5-1.4z"/></svg>
+                </div>
+                <span class="vc-role">LINUX HOST</span>
+              </div>
+              <h3 class="dof-title">ATONIX X1</h3>
+              <p class="dof-sub">Linux amd64 (.DEB &amp; .AppImage)</p>
+              <p class="dof-desc">
+                Native Linux desktop build of ATONIX Host using WebKitGTK, packaged as .deb for Debian/Ubuntu and universal .AppImage.
+              </p>
+              <div class="dof-chips"><span>Ubuntu / Debian</span><span>.AppImage</span><span>WebKitGTK</span></div>
+              <a href="https://github.com/narotechindia-code/atonix" target="_blank" rel="noopener noreferrer" class="btn btn-light dof-cta">GET LINUX BUILD</a>
+            </article>
+          </div>
+
+          <div class="dof-dots" id="dofDots" role="tablist" aria-label="Select ATONIX platform">
+            <button class="dof-dot active" data-index="0">Host</button>
+            <button class="dof-dot" data-index="1">PC</button>
+            <button class="dof-dot" data-index="2">Mobile</button>
+            <button class="dof-dot" data-index="3">Web</button>
+            <button class="dof-dot" data-index="4">CLI</button>
+            <button class="dof-dot" data-index="5">Mac</button>
+            <button class="dof-dot" data-index="6">X1</button>
           </div>
         </div>
       </section>
@@ -136,9 +293,9 @@
       <section id="platform" class="platform-section">
         <div class="container">
           <div class="centered-head reveal">
-            <h2 class="section-h2">One desktop runtime for every local workflow</h2>
+            <h2 class="section-h2">One local runtime for every workflow</h2>
             <p class="section-sub">
-              Manage GGUF libraries, host an OpenAI-compatible API, and monitor hardware sensors from one unified interface.
+              Manage GGUF libraries, host an OpenAI-compatible API, and monitor hardware sensors from one unified ecosystem.
             </p>
           </div>
 
@@ -165,7 +322,7 @@
                   <span>OpenAI-Compatible Local &amp; LAN Server</span>
                 </div>
                 <p class="ps-body">
-                  Serve /v1/chat/completions, /v1/completions, and /v1/models on 127.0.0.1:8080 or LAN with SHA-256 Bearer keys, token limits, and real-time token accounting.
+                  Serve /v1/chat/completions, /v1/completions, and /v1/models on 127.0.0.1:8080 or LAN with Bearer keys, token limits, and cross-model memory.
                 </p>
               </div>
               <div class="ps-item" data-tab="telemetry">
@@ -174,7 +331,7 @@
                   <span>Vendor-Agnostic GPU &amp; System Telemetry</span>
                 </div>
                 <p class="ps-body">
-                  Native AMD ADL, NVIDIA NVML, DXGI, and Windows PDH telemetry with explicit sensor sources and honest N/A reporting when a sensor is unavailable.
+                  Native AMD ADL, NVIDIA NVML, DXGI, and system PDH telemetry with explicit sensor sources and honest N/A reporting when unavailable.
                 </p>
               </div>
             </div>
@@ -207,9 +364,12 @@
         <div class="container cta-inner reveal">
           <h2 class="section-h2">Start hosting local models with ATONIX</h2>
           <p class="section-sub">
-            Windows 10 &amp; 11 (64-bit) • Bundled llama.cpp Vulkan Runtime • ATONIX-Setup-x64.exe
+            Windows · macOS · Linux · Android · Web · CLI
           </p>
-          <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" class="btn btn-dark btn-cta-lg">DOWNLOAD ATONIX v1.0.0</a>
+          <div class="hero-ctas" style="justify-content:center;">
+            <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" class="btn btn-dark btn-cta-lg">DOWNLOAD ATONIX HOST</a>
+            <a href="./web/" class="btn btn-light btn-cta-lg">OPEN ATONIX WEB</a>
+          </div>
         </div>
       </section>
     </main>
@@ -223,33 +383,34 @@
               <img src="./logo.png" alt="ATONIX" class="brand-logo" />
               <span class="brand-name">atonix</span>
             </div>
-            <p class="footer-tagline">Private, high-performance local GGUF model hosting for Windows.</p>
+            <p class="footer-tagline">Private, high-performance local AI suite across every device.</p>
           </div>
 
           <div class="footer-col">
-            <div class="footer-h">PRODUCT</div>
-            <a href="#models">Model Library</a>
-            <a href="#platform">Inference Console</a>
-            <a href="#platform">Local API</a>
+            <div class="footer-h">HOSTS</div>
+            <a href="#versions">ATONIX Host (Windows)</a>
+            <a href="#versions">ATONIX Mac (macOS)</a>
+            <a href="#versions">ATONIX X1 (Linux)</a>
+            <a href="#versions">ATONIX CLI</a>
           </div>
 
           <div class="footer-col">
-            <div class="footer-h">TELEMETRY</div>
-            <a href="#platform">AMD ADL</a>
-            <a href="#platform">NVIDIA NVML</a>
-            <a href="#platform">Windows PDH</a>
+            <div class="footer-h">CLIENTS</div>
+            <a href="#versions">ATONIX PC</a>
+            <a href="#versions">ATONIX Mobile</a>
+            <a href="./web/">ATONIX Web</a>
           </div>
 
           <div class="footer-col">
             <div class="footer-h">DOMAIN</div>
             <a href="https://atonix.narotech.in" target="_blank" rel="noopener noreferrer">atonix.narotech.in</a>
-            <a href="#download">Windows x64</a>
+            <a href="#versions">Downloads</a>
           </div>
         </div>
 
         <div class="footer-bottom">
           <span class="mono-label">© <span id="year"></span> ATONIX • <a href="https://atonix.narotech.in" target="_blank" rel="noopener noreferrer">atonix.narotech.in</a></span>
-          <span class="mono-label">WINDOWS 10 / 11 X64</span>
+          <span class="mono-label">WINDOWS · MACOS · LINUX · ANDROID · WEB</span>
         </div>
 
         <div class="footer-watermark" aria-hidden="true">atonix</div>

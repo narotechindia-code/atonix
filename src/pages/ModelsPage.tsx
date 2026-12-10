@@ -22,7 +22,9 @@ import {
 import { api } from '../api/tauriClient';
 import type {
   BackendState,
+  DownloadDiskInfo,
   HfDownloadProgressEvent,
+  HuggingFaceFileInfo,
   HuggingFaceModelInfo,
   ModelProfile,
 } from '../types/atonix';
@@ -84,12 +86,24 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
   const [defaultDownloadDir, setDefaultDownloadDir] = useState('');
   const [hfProgress, setHfProgress] = useState<HfDownloadProgressEvent | null>(null);
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
+  const [pausedKey, setPausedKey] = useState<string | null>(null);
+  const [viewMoreItem, setViewMoreItem] = useState<{
+    repo: HuggingFaceModelInfo;
+    file: HuggingFaceFileInfo;
+    resolvedSize: number | null;
+  } | null>(null);
+  const [diskInfo, setDiskInfo] = useState<DownloadDiskInfo | null>(null);
 
   useEffect(() => {
     const unlisten = listen<HfDownloadProgressEvent>('hf-download-progress', (ev) => {
       setHfProgress(ev.payload);
-      if (ev.payload.done) {
+      if (ev.payload.paused) {
         setDownloadingKey(null);
+        setPausedKey(`${ev.payload.repoId}/${ev.payload.filename}`);
+        onNotify(`Paused ${ev.payload.filename}`);
+      } else if (ev.payload.done) {
+        setDownloadingKey(null);
+        setPausedKey(null);
         if (ev.payload.error) {
           onNotify(ev.payload.error, 'error');
         } else if (ev.payload.savedPath) {
@@ -104,8 +118,27 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
 
   useEffect(() => {
     if (!showHfDrawer) return;
-    api.getSettings().then((s) => setDefaultDownloadDir(s.defaultModelDir || '')).catch(() => {});
+    api.getSettings().then((s) => {
+      setDefaultDownloadDir(s.defaultModelDir || '');
+      api.getDownloadDiskInfo(s.defaultModelDir || null).then(setDiskInfo).catch(() => {});
+    }).catch(() => {});
   }, [showHfDrawer]);
+
+  const openViewMore = (repo: HuggingFaceModelInfo, file: HuggingFaceFileInfo) => {
+    setViewMoreItem({ repo, file, resolvedSize: file.size ?? null });
+    api.getDownloadDiskInfo(defaultDownloadDir || null).then(setDiskInfo).catch(() => {});
+    if (!file.size) {
+      api.getHfFileSize(repo.id, file.rfilename).then((sz) => {
+        if (sz) {
+          setViewMoreItem((cur) =>
+            cur && cur.repo.id === repo.id && cur.file.rfilename === file.rfilename
+              ? { ...cur, resolvedSize: sz }
+              : cur
+          );
+        }
+      }).catch(() => {});
+    }
+  };
 
   useEffect(() => {
     if (!showHfDrawer) return;
@@ -137,20 +170,35 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
 
   const handleStartHfDownload = async (repoId: string, filename: string) => {
     const key = `${repoId}/${filename}`;
+    setPausedKey(null);
     setDownloadingKey(key);
-    setHfProgress({
+    setHfProgress((prev) => ({
       repoId,
       filename,
-      downloadedBytes: 0,
-      totalBytes: null,
+      downloadedBytes: prev && prev.repoId === repoId && prev.filename === filename ? prev.downloadedBytes : 0,
+      totalBytes: prev && prev.repoId === repoId && prev.filename === filename ? prev.totalBytes : null,
       done: false,
+      paused: false,
       error: null,
       savedPath: null,
-    });
+    }));
     try {
       await api.downloadHuggingFaceModel(repoId, filename, defaultDownloadDir || null);
     } catch (e) {
+      const msg = String(e);
       setDownloadingKey(null);
+      if (msg.includes('PAUSED')) {
+        setPausedKey(key);
+      } else {
+        onNotify(msg, 'error');
+      }
+    }
+  };
+
+  const handlePauseHfDownload = async () => {
+    try {
+      await api.pauseHuggingFaceDownload();
+    } catch (e) {
       onNotify(String(e), 'error');
     }
   };
@@ -846,19 +894,22 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                       {repo.ggufFiles.slice(0, 15).map((f) => {
                         const key = `${repo.id}/${f.rfilename}`;
                         const isBusy = downloadingKey === key;
+                        const isPaused = pausedKey === key;
                         return (
                           <div
                             key={f.rfilename}
+                            onClick={() => openViewMore(repo, f)}
                             style={{
                               display: 'flex',
                               justifyContent: 'space-between',
                               alignItems: 'center',
                               gap: 10,
-                              padding: '7px 10px',
+                              padding: '8px 10px',
                               borderRadius: 'var(--radius-sm)',
                               backgroundColor: 'var(--bg-subtle)',
                               width: '100%',
                               boxSizing: 'border-box',
+                              cursor: 'pointer',
                             }}
                           >
                             <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }} title={f.rfilename}>
@@ -879,12 +930,14 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                             </div>
                             <button
                               type="button"
-                              className="btn btn-primary"
+                              className="btn btn-secondary"
                               style={{ fontSize: 11.5, padding: '6px 12px', flexShrink: 0, whiteSpace: 'nowrap' }}
-                              disabled={downloadingKey !== null}
-                              onClick={() => void handleStartHfDownload(repo.id, f.rfilename)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openViewMore(repo, f);
+                              }}
                             >
-                              <Download size={12} /> {isBusy ? 'Downloading...' : 'Download'}
+                              {isBusy ? 'Downloading...' : isPaused ? 'Paused · View' : 'View More'}
                             </button>
                           </div>
                         );
@@ -897,6 +950,228 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
           </aside>
         </div>
       )}
+
+      {/* View More Model Download Modal */}
+      {viewMoreItem && (() => {
+        const { repo, file, resolvedSize } = viewMoreItem;
+        const cleanName = (file.rfilename.split('/').pop() || file.rfilename).replace(/\.gguf$/i, '');
+        const publisher = repo.author || repo.id.split('/')[0] || 'Hugging Face';
+        const low = `${repo.id} ${cleanName}`.toLowerCase();
+        const developer = low.includes('qwen')
+          ? 'Alibaba Qwen'
+          : low.includes('llama')
+            ? 'Meta AI'
+            : low.includes('gemma')
+              ? 'Google DeepMind'
+              : low.includes('mistral') || low.includes('mixtral')
+                ? 'Mistral AI'
+                : low.includes('deepseek')
+                  ? 'DeepSeek'
+                  : low.includes('phi')
+                    ? 'Microsoft'
+                    : low.includes('claude')
+                      ? 'Anthropic / Community'
+                      : publisher;
+        const paramMatch = `${repo.id} ${cleanName}`.match(/\b(\d+(?:\.\d+)?[BM](?:-A\d+(?:\.\d+)?[BM])?)\b/i);
+        const params = paramMatch ? paramMatch[1].toUpperCase() : 'N/A';
+        const quantMatch = cleanName.match(/\b(BF16|F16|Q\d+_K_[A-Z]+|Q\d+_\d+|IQ\d+_[A-Z]+)\b/i);
+        const quant = quantMatch ? quantMatch[1].toUpperCase() : 'GGUF';
+
+        const activeKey = `${repo.id}/${file.rfilename}`;
+        const isDownloadingThis = downloadingKey === activeKey;
+        const isPausedThis = pausedKey === activeKey;
+        const progForThis =
+          hfProgress &&
+          hfProgress.repoId === repo.id &&
+          (hfProgress.filename === (file.rfilename.split('/').pop() || file.rfilename) ||
+            hfProgress.filename === file.rfilename)
+            ? hfProgress
+            : null;
+        const requiredBytes = resolvedSize ?? progForThis?.totalBytes ?? 0;
+        const availBytes = diskInfo?.availableBytes ?? 0;
+        const pctSpace = availBytes > 0 && requiredBytes > 0 ? Math.min(100, Math.round((requiredBytes / availBytes) * 100)) : 0;
+        const dlPct = progForThis?.totalBytes
+          ? Math.min(100, Math.round((progForThis.downloadedBytes / progForThis.totalBytes) * 100))
+          : 0;
+
+        return (
+          <div
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1200,
+              backgroundColor: 'rgba(15, 23, 42, 0.45)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 20,
+            }}
+            onClick={() => setViewMoreItem(null)}
+          >
+            <div
+              style={{
+                width: '100%',
+                maxWidth: 580,
+                backgroundColor: 'var(--bg-surface)',
+                borderRadius: 'var(--radius-lg)',
+                border: '1px solid var(--border-subtle)',
+                boxShadow: '0 24px 60px rgba(0,0,0,0.22)',
+                padding: 24,
+                display: 'grid',
+                gap: 18,
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 18 }}>
+                {/* Left Side: Metadata */}
+                <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 8 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    Model Details
+                  </div>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, wordBreak: 'break-word' }}>{cleanName}</h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: '130px 1fr', gap: '6px 10px', fontSize: 13, marginTop: 4 }}>
+                    <span style={{ color: 'var(--text-secondary)' }}>Developer</span>
+                    <strong>{developer}</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>Publisher</span>
+                    <strong>{publisher}</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>Parameters</span>
+                    <strong>{params}</strong>
+                    <span style={{ color: 'var(--text-secondary)' }}>Model Size</span>
+                    <strong>{requiredBytes > 0 ? formatBytes(requiredBytes) : 'Fetching...'}</strong>
+                  </div>
+                </div>
+
+                {/* Right Side: Big Model Icon */}
+                <div
+                  style={{
+                    width: 108,
+                    height: 108,
+                    flexShrink: 0,
+                    borderRadius: 22,
+                    background: 'linear-gradient(135deg, var(--bg-active-pill) 0%, var(--bg-subtle) 100%)',
+                    border: '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    position: 'relative',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewMoreItem(null)}
+                    style={{
+                      position: 'absolute',
+                      top: -10,
+                      right: -10,
+                      width: 26,
+                      height: 26,
+                      borderRadius: '50%',
+                      border: '1px solid var(--border-subtle)',
+                      backgroundColor: 'var(--bg-surface)',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                    }}
+                  >
+                    ✕
+                  </button>
+                  <div
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: 14,
+                      backgroundColor: 'var(--accent)',
+                      color: '#fff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 22,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {developer.slice(0, 1).toUpperCase()}
+                  </div>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>{quant}</span>
+                </div>
+              </div>
+
+              {/* Storage & Location Bar */}
+              <div
+                style={{
+                  padding: 14,
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'grid',
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 600 }}>
+                  <span>Available Space: {availBytes > 0 ? formatBytes(availBytes) : 'Checking...'}</span>
+                  <span>Space Required: {requiredBytes > 0 ? formatBytes(requiredBytes) : 'Unknown'}</span>
+                </div>
+                <div style={{ height: 8, borderRadius: 999, backgroundColor: 'var(--border-subtle)', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      height: '100%',
+                      width: `${Math.max(4, pctSpace)}%`,
+                      backgroundColor: requiredBytes > availBytes && availBytes > 0 ? 'var(--danger)' : 'var(--accent)',
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    Location: {diskInfo?.targetDir || defaultDownloadDir || 'Downloads/ATONIX-Models'}
+                  </span>
+                  <button type="button" className="btn btn-secondary" style={{ fontSize: 11, padding: '4px 10px' }} onClick={handleChooseDownloadLocation}>
+                    Change
+                  </button>
+                </div>
+              </div>
+
+              {/* Live Download Progress + Bottom Download / Pause / Resume */}
+              {progForThis && !progForThis.done && (
+                <div style={{ display: 'grid', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600 }}>
+                    <span>{isPausedThis ? 'Paused' : 'Downloading...'}</span>
+                    <span>
+                      {dlPct}% ({formatBytes(progForThis.downloadedBytes)}
+                      {progForThis.totalBytes ? ` / ${formatBytes(progForThis.totalBytes)}` : ''})
+                    </span>
+                  </div>
+                  <div style={{ height: 6, borderRadius: 999, backgroundColor: 'var(--border-subtle)', overflow: 'hidden' }}>
+                    <div style={{ height: '100%', width: `${dlPct}%`, backgroundColor: 'var(--accent)' }} />
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: 'flex', gap: 10 }}>
+                {isDownloadingThis ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ flex: 1, padding: '12px 16px', fontWeight: 700 }}
+                    onClick={() => void handlePauseHfDownload()}
+                  >
+                    Pause Download
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ flex: 1, padding: '12px 16px', fontWeight: 700 }}
+                    disabled={downloadingKey !== null && downloadingKey !== activeKey}
+                    onClick={() => void handleStartHfDownload(repo.id, file.rfilename)}
+                  >
+                    <Download size={15} /> {isPausedThis ? 'Resume Download' : 'Download Model'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

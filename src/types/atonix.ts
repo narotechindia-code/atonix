@@ -594,6 +594,13 @@ export interface HfDownloadProgressEvent {
   downloadedBytes: number;
   totalBytes: number | null;
   done: boolean;
+  paused?: boolean;
   error: string | null;
   savedPath: string | null;
+}
+
+export interface DownloadDiskInfo {
+  availableBytes: number;
+  totalBytes: number;
+  targetDir: string;
 }

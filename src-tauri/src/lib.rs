@@ -44,6 +44,7 @@ pub struct AppState {
     pub logger: Arc<DiagnosticLogger>,
     pub browser: Arc<BrowserController>,
     pub chat_cancel: Arc<ChatStreamCancelMap>,
+    pub hf_download_paused: Arc<std::sync::atomic::AtomicBool>,
 }
 
 // --- Model Commands ---
@@ -1595,6 +1596,78 @@ async fn search_huggingface_models(query: String) -> Result<Vec<HuggingFaceModel
     Ok(models)
 }
 
+fn resolve_hf_target_dir(state: &State<'_, AppState>, dest_dir: Option<String>) -> Result<PathBuf, String> {
+    let settings = state.db.get_settings()?;
+    Ok(if let Some(d) = dest_dir.filter(|s| !s.trim().is_empty()) {
+        PathBuf::from(d)
+    } else if !settings.default_model_dir.trim().is_empty() {
+        PathBuf::from(&settings.default_model_dir)
+    } else {
+        dirs::download_dir()
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("ATONIX-Models")
+    })
+}
+
+#[tauri::command]
+fn get_download_disk_info(
+    state: State<'_, AppState>,
+    dest_dir: Option<String>,
+) -> Result<DownloadDiskInfo, String> {
+    let target_dir = resolve_hf_target_dir(&state, dest_dir)?;
+    let _ = std::fs::create_dir_all(&target_dir);
+    let canon = target_dir.canonicalize().unwrap_or_else(|_| target_dir.clone());
+    let canon_str = canon.to_string_lossy().to_lowercase();
+
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    let mut best_mount_len = 0usize;
+    let mut available_bytes = 0u64;
+    let mut total_bytes = 0u64;
+    for disk in disks.list() {
+        let mnt = disk.mount_point().to_string_lossy().to_lowercase();
+        if canon_str.starts_with(&mnt) && mnt.len() >= best_mount_len {
+            best_mount_len = mnt.len();
+            available_bytes = disk.available_space();
+            total_bytes = disk.total_space();
+        }
+    }
+    Ok(DownloadDiskInfo {
+        available_bytes,
+        total_bytes,
+        target_dir: target_dir.to_string_lossy().to_string(),
+    })
+}
+
+#[tauri::command]
+async fn get_hf_file_size(repo_id: String, filename: String) -> Result<Option<u64>, String> {
+    let clean_repo = repo_id.trim().trim_matches('/');
+    let clean_file = filename.trim().trim_start_matches('/');
+    if clean_repo.is_empty() || clean_file.is_empty() {
+        return Ok(None);
+    }
+    let url = format!("https://huggingface.co/{clean_repo}/resolve/main/{clean_file}");
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .user_agent("ATONIX/1.0")
+        .build()
+        .map_err(|e| e.to_string())?;
+    if let Ok(resp) = client.head(&url).send().await {
+        if let Some(len) = resp.content_length() {
+            return Ok(Some(len));
+        }
+    }
+    Ok(None)
+}
+
+#[tauri::command]
+fn pause_huggingface_download(state: State<'_, AppState>) -> Result<(), String> {
+    state
+        .hf_download_paused
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    Ok(())
+}
+
 #[tauri::command]
 async fn download_huggingface_model(
     app: tauri::AppHandle,
@@ -1604,6 +1677,7 @@ async fn download_huggingface_model(
     dest_dir: Option<String>,
 ) -> Result<ModelProfile, String> {
     use futures_util::StreamExt;
+    use std::sync::atomic::Ordering;
     use tokio::io::AsyncWriteExt;
 
     let clean_repo = repo_id.trim().trim_matches('/');
@@ -1612,17 +1686,9 @@ async fn download_huggingface_model(
         return Err("Invalid repository ID or GGUF filename.".into());
     }
 
-    let settings = state.db.get_settings()?;
-    let target_dir = if let Some(d) = dest_dir.filter(|s| !s.trim().is_empty()) {
-        PathBuf::from(d)
-    } else if !settings.default_model_dir.trim().is_empty() {
-        PathBuf::from(&settings.default_model_dir)
-    } else {
-        dirs::download_dir()
-            .or_else(dirs::home_dir)
-            .unwrap_or_else(|| PathBuf::from("."))
-            .join("ATONIX-Models")
-    };
+    state.hf_download_paused.store(false, Ordering::SeqCst);
+
+    let target_dir = resolve_hf_target_dir(&state, dest_dir)?;
     std::fs::create_dir_all(&target_dir)
         .map_err(|e| format!("Failed to create download directory '{}': {e}", target_dir.display()))?;
 
@@ -1631,14 +1697,23 @@ async fn download_huggingface_model(
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "model.gguf".to_string());
     let dest_path = target_dir.join(&safe_name);
+    let part_path = target_dir.join(format!("{safe_name}.part"));
     let url = format!("https://huggingface.co/{clean_repo}/resolve/main/{clean_file}");
+
+    let existing_bytes = tokio::fs::metadata(&part_path)
+        .await
+        .map(|m| m.len())
+        .unwrap_or(0);
 
     let client = reqwest::Client::builder()
         .user_agent("ATONIX/1.0")
         .build()
         .map_err(|e| e.to_string())?;
-    let resp = client
-        .get(&url)
+    let mut req = client.get(&url);
+    if existing_bytes > 0 {
+        req = req.header(reqwest::header::RANGE, format!("bytes={existing_bytes}-"));
+    }
+    let resp = req
         .send()
         .await
         .map_err(|e| format!("Download request failed: {e}"))?;
@@ -1650,9 +1725,10 @@ async fn download_huggingface_model(
             HfDownloadProgressEvent {
                 repo_id: clean_repo.to_string(),
                 filename: safe_name.clone(),
-                downloaded_bytes: 0,
+                downloaded_bytes: existing_bytes,
                 total_bytes: None,
                 done: true,
+                paused: false,
                 error: Some(msg.clone()),
                 saved_path: None,
             },
@@ -1660,15 +1736,58 @@ async fn download_huggingface_model(
         return Err(msg);
     }
 
-    let total_bytes = resp.content_length();
-    let mut file = tokio::fs::File::create(&dest_path)
-        .await
-        .map_err(|e| format!("Failed to create '{}': {e}", dest_path.display()))?;
+    let is_partial = resp.status() == reqwest::StatusCode::PARTIAL_CONTENT;
+    let resume_offset = if is_partial { existing_bytes } else { 0 };
+    let total_bytes = resp.content_length().map(|len| len + resume_offset);
 
-    let mut downloaded: u64 = 0;
-    let mut last_emit: u64 = 0;
+    let mut file = if is_partial && resume_offset > 0 {
+        tokio::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&part_path)
+            .await
+            .map_err(|e| format!("Failed to open '{}': {e}", part_path.display()))?
+    } else {
+        tokio::fs::File::create(&part_path)
+            .await
+            .map_err(|e| format!("Failed to create '{}': {e}", part_path.display()))?
+    };
+
+    let mut downloaded: u64 = resume_offset;
+    let mut last_emit: u64 = resume_offset;
+    let _ = app.emit(
+        "hf-download-progress",
+        HfDownloadProgressEvent {
+            repo_id: clean_repo.to_string(),
+            filename: safe_name.clone(),
+            downloaded_bytes: downloaded,
+            total_bytes,
+            done: false,
+            paused: false,
+            error: None,
+            saved_path: None,
+        },
+    );
+
     let mut stream = resp.bytes_stream();
     while let Some(chunk_res) = stream.next().await {
+        if state.hf_download_paused.load(Ordering::SeqCst) {
+            let _ = file.flush().await;
+            let _ = app.emit(
+                "hf-download-progress",
+                HfDownloadProgressEvent {
+                    repo_id: clean_repo.to_string(),
+                    filename: safe_name.clone(),
+                    downloaded_bytes: downloaded,
+                    total_bytes,
+                    done: false,
+                    paused: true,
+                    error: None,
+                    saved_path: None,
+                },
+            );
+            return Err("PAUSED".into());
+        }
         let chunk = match chunk_res {
             Ok(c) => c,
             Err(e) => {
@@ -1681,6 +1800,7 @@ async fn download_huggingface_model(
                         downloaded_bytes: downloaded,
                         total_bytes,
                         done: true,
+                        paused: false,
                         error: Some(msg.clone()),
                         saved_path: None,
                     },
@@ -1702,6 +1822,7 @@ async fn download_huggingface_model(
                     downloaded_bytes: downloaded,
                     total_bytes,
                     done: false,
+                    paused: false,
                     error: None,
                     saved_path: None,
                 },
@@ -1710,6 +1831,8 @@ async fn download_huggingface_model(
     }
     file.flush().await.map_err(|e| e.to_string())?;
     drop(file);
+
+    let _ = tokio::fs::rename(&part_path, &dest_path).await;
 
     let saved_str = dest_path.to_string_lossy().to_string();
     let _ = app.emit(
@@ -1720,6 +1843,7 @@ async fn download_huggingface_model(
             downloaded_bytes: downloaded,
             total_bytes,
             done: true,
+            paused: false,
             error: None,
             saved_path: Some(saved_str.clone()),
         },
@@ -1754,6 +1878,7 @@ pub fn run() {
         logger: Arc::clone(&logger),
         browser: Arc::clone(&browser),
         chat_cancel: Arc::clone(&chat_cancel),
+        hf_download_paused: Arc::new(std::sync::atomic::AtomicBool::new(false)),
     };
 
     let app = tauri::Builder::default()
@@ -1985,6 +2110,9 @@ pub fn run() {
             get_user_profile,
             save_user_profile,
             search_huggingface_models,
+            get_download_disk_info,
+            get_hf_file_size,
+            pause_huggingface_download,
             download_huggingface_model,
         ])
         .build(tauri::generate_context!())

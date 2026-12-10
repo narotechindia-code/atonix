@@ -311,6 +311,14 @@ export const api = {
     invoke<UserAccountProfile>('save_user_profile', { profile }),
   searchHuggingFaceModels: (query: string) =>
     invoke<HuggingFaceModelInfo[]>('search_huggingface_models', { query }),
+  getDownloadDiskInfo: (destDir?: string | null) =>
+    invoke<import('../types/atonix').DownloadDiskInfo>('get_download_disk_info', {
+      destDir: destDir ?? null,
+    }),
+  getHfFileSize: (repoId: string, filename: string) =>
+    invoke<number | null>('get_hf_file_size', { repoId, filename }),
+  pauseHuggingFaceDownload: () =>
+    invoke<void>('pause_huggingface_download'),
   downloadHuggingFaceModel: (repoId: string, filename: string, destDir?: string | null) =>
     invoke<ModelProfile>('download_huggingface_model', {
       repoId,

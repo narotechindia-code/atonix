@@ -887,6 +887,15 @@ pub struct HfDownloadProgressEvent {
     pub downloaded_bytes: u64,
     pub total_bytes: Option<u64>,
     pub done: bool,
+    pub paused: bool,
     pub error: Option<String>,
     pub saved_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadDiskInfo {
+    pub available_bytes: u64,
+    pub total_bytes: u64,
+    pub target_dir: String,
 }

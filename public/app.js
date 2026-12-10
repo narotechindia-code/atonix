@@ -65,3 +65,173 @@ function selectPlatformTab(tabName) {
 document.querySelectorAll('.ptab, .ps-item').forEach((el) => {
   el.addEventListener('click', () => selectPlatformTab(el.dataset.tab));
 });
+
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const mobileDrawer = document.getElementById('mobileDrawer');
+if (mobileMenuBtn && mobileDrawer) {
+  mobileMenuBtn.addEventListener('click', () => {
+    const open = mobileDrawer.hasAttribute('hidden');
+    if (open) {
+      mobileDrawer.removeAttribute('hidden');
+      mobileMenuBtn.setAttribute('aria-expanded', 'true');
+    } else {
+      mobileDrawer.setAttribute('hidden', '');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  mobileDrawer.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      mobileDrawer.setAttribute('hidden', '');
+      mobileMenuBtn.setAttribute('aria-expanded', 'false');
+    });
+  });
+}
+
+// Cinematic 3D Depth-of-Field Slider for all 7 ATONIX versions
+(function initDofSlider() {
+  const cards = Array.from(document.querySelectorAll('.dof-card'));
+  const dots = Array.from(document.querySelectorAll('.dof-dot'));
+  const viewport = document.getElementById('dofViewport');
+  const prevBtn = document.getElementById('dofPrev');
+  const nextBtn = document.getElementById('dofNext');
+  if (!cards.length) return;
+
+  let active = 0;
+  const total = cards.length;
+  let timer = null;
+
+  function render(offset = 0) {
+    const spacing = window.innerWidth <= 1024 ? 230 : 340;
+    cards.forEach((card, i) => {
+      let diff = ((i - active - offset) % total + total) % total;
+      if (diff > total / 2) diff -= total;
+
+      if (offset === 0) {
+        card.style.transform = '';
+        card.style.filter = '';
+        card.style.opacity = '';
+        card.style.zIndex = '';
+        card.classList.remove('is-active', 'is-prev', 'is-next', 'is-far-prev', 'is-far-next', 'is-hidden');
+        if (diff === 0) card.classList.add('is-active');
+        else if (diff === -1) card.classList.add('is-prev');
+        else if (diff === 1) card.classList.add('is-next');
+        else if (diff === -2) card.classList.add('is-far-prev');
+        else if (diff === 2) card.classList.add('is-far-next');
+        else card.classList.add('is-hidden');
+      } else {
+        const ad = Math.abs(diff);
+        const tx = diff * spacing;
+        const ty = Math.min(26, ad * 10);
+        const tz = -ad * 120;
+        const rotY = Math.max(-24, Math.min(24, -diff * 14));
+        const scale = Math.max(0.55, 1 - ad * 0.16);
+        const blur = Math.min(8, ad * 2.6);
+        const opacity = ad > 2.6 ? 0 : Math.max(0.15, 1 - ad * 0.36);
+        card.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
+        card.style.filter = `blur(${blur.toFixed(2)}px)`;
+        card.style.opacity = opacity.toFixed(3);
+        card.style.zIndex = String(Math.round(20 - ad * 4));
+      }
+    });
+    const nearest = ((active + Math.round(-offset)) % total + total) % total;
+    dots.forEach((d, i) => d.classList.toggle('active', i === nearest));
+  }
+
+  function go(idx) {
+    active = (idx + total) % total;
+    render(0);
+  }
+
+  function startAuto() {
+    stopAuto();
+    timer = setInterval(() => go(active + 1), 4500);
+  }
+  function stopAuto() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  cards.forEach((c, i) => c.addEventListener('click', (e) => {
+    if (i !== active) { e.preventDefault(); go(i); }
+  }));
+  dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+  if (prevBtn) prevBtn.addEventListener('click', () => go(active - 1));
+  if (nextBtn) nextBtn.addEventListener('click', () => go(active + 1));
+
+  if (viewport) {
+    let dragStartX = 0;
+    let currentDx = 0;
+    let dragging = false;
+    let dragged = false;
+    let rafId = null;
+
+    viewport.addEventListener('dragstart', (e) => e.preventDefault());
+
+    viewport.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      dragged = false;
+      dragStartX = e.clientX;
+      currentDx = 0;
+      viewport.classList.add('is-dragging');
+      stopAuto();
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      currentDx = e.clientX - dragStartX;
+      if (Math.abs(currentDx) > 8) dragged = true;
+      if (!rafId) {
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          if (!dragging) return;
+          const spacing = window.innerWidth <= 1024 ? 230 : 340;
+          render(currentDx / spacing);
+        });
+      }
+    });
+
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      viewport.classList.remove('is-dragging');
+      const spacing = window.innerWidth <= 1024 ? 230 : 340;
+      const step = Math.abs(currentDx) > 45 && Math.abs(currentDx / spacing) < 0.5
+        ? (currentDx < 0 ? 1 : -1)
+        : Math.round(-currentDx / spacing);
+      currentDx = 0;
+      go(active + step);
+      startAuto();
+    }
+
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+
+    viewport.addEventListener('click', (e) => {
+      if (dragged) {
+        e.preventDefault();
+        e.stopPropagation();
+        dragged = false;
+      }
+    }, true);
+
+    viewport.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) > 18) {
+        e.preventDefault();
+        stopAuto();
+        go(e.deltaX > 0 ? active + 1 : active - 1);
+        startAuto();
+      }
+    }, { passive: false });
+
+    viewport.addEventListener('mouseenter', stopAuto);
+    viewport.addEventListener('mouseleave', () => { if (!dragging) startAuto(); });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') go(active - 1);
+    if (e.key === 'ArrowRight') go(active + 1);
+  });
+
+  render();
+  startAuto();
+})();
