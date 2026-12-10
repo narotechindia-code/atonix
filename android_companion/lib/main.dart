@@ -1872,7 +1872,7 @@ class _CompanionShellState extends State<CompanionShell>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _modalInput('Full Name *', nameCtrl, 'e.g. Azad Bharatiyan'),
+                                _modalInput('Full Name *', nameCtrl, 'e.g. Alex Rivera'),
                                 _modalInput('Nation *', nationCtrl, 'e.g. India'),
                                 _modalInput('Languages *', langCtrl, 'e.g. English, Hindi'),
                                 _modalInput('Occupation', occCtrl, 'e.g. Engineer'),
@@ -2942,7 +2942,7 @@ class _CompanionShellState extends State<CompanionShell>
         _sectionCard(
           child: Column(
             children: [
-              _modalInput('Full Name', _profNameCtrl, 'e.g. Azad Bharatiyan'),
+              _modalInput('Full Name', _profNameCtrl, 'e.g. Alex Rivera'),
               _modalInput('Date of Birth', _profDobCtrl, 'YYYY-MM-DD'),
               _modalInput('Occupation / Role', _profOccCtrl, 'e.g. Software Engineer'),
             ],

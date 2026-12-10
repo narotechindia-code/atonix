@@ -1,6 +1,0 @@
-[target.x86_64-pc-windows-gnu]
-linker = "X:\\NaroLibSpace\\rustup\\toolchains\\stable-x86_64-pc-windows-gnu\\lib\\rustlib\\x86_64-pc-windows-gnu\\bin\\self-contained\\x86_64-w64-mingw32-gcc.exe"
-
-[env]
-CC_x86_64_pc_windows_gnu = "X:\\NaroLibSpace\\w64devkit\\bin\\gcc.exe"
-AR_x86_64_pc_windows_gnu = "X:\\NaroLibSpace\\w64devkit\\bin\\ar.exe"

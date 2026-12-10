@@ -184,7 +184,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 className="input"
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                placeholder="e.g. Azad Bharatiyan"
+                placeholder="e.g. Alex Rivera"
               />
             </div>
 

@@ -427,7 +427,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
                     className="input"
                     value={profile.name}
                     onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
-                    placeholder="e.g. Azad Bharatiyan"
+                    placeholder="e.g. Alex Rivera"
                   />
                 </div>
                 <div>

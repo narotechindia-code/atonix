@@ -141,7 +141,10 @@ impl LlamaManager {
             }
         }
 
-        let dev_candidate = PathBuf::from(r"X:\NaroNewSpace\ATONIX\src-tauri\resources\llama\llama-server.exe");
+        let dev_candidate = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("llama")
+            .join(bin_name);
         if dev_candidate.is_file() {
             return Some(dev_candidate);
         }
