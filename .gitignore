@@ -1,0 +1,16 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/resources/llama/
+android_companion/build/
+android_companion/.dart_tool/
+atonix_pc/build/
+atonix_pc/.dart_tool/
+atonix_cli/.dart_tool/
+release/
+Code/
+public/*.exe
+*.apk
+*.exe
+*.dll
+.DS_Store

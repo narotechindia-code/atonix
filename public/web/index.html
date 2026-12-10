@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>ATONIX Web</title>
+    <link rel="icon" href="../logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-theme="snow_white">
+    <div class="app-shell">
+      <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-top">
+          <div class="brand-row">
+            <img src="../logo.png" alt="ATONIX" class="brand-logo" />
+            <span class="brand-name">ATONIX Web</span>
+          </div>
+          <button id="btnNewChat" class="btn-primary full-width">+ New Chat</button>
+          <input id="sidebarSearch" type="search" class="search-input" placeholder="Search chats..." />
+        </div>
+        <div id="chatList" class="chat-list"></div>
+        <div class="sidebar-footer">
+          <button class="nav-pill" data-page="models">Models</button>
+          <button class="nav-pill" data-page="memory">Memory</button>
+          <button class="nav-pill" data-page="settings">Settings</button>
+        </div>
+      </aside>
+
+      <main class="main-area">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="btnMenu" class="icon-btn" title="Sidebar">☰</button>
+            <button id="btnBack" class="icon-btn hidden" title="Back to Chat">←</button>
+          </div>
+          <button id="btnModelPill" class="model-pill">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="headerTitle">ATONIX Web</span>
+            <span class="chev">▾</span>
+          </button>
+          <div class="topbar-right">
+            <button id="btnTopNew" class="icon-btn" title="New Chat">✎</button>
+          </div>
+        </header>
+
+        <section id="pageChat" class="page active">
+          <div id="messagesWrap" class="messages-wrap">
+            <div id="emptyState" class="empty-state">
+              <img src="../logo.png" alt="ATONIX" class="empty-logo" />
+              <h1>How May I Help You?</h1>
+              <p>Connected to your local ATONIX Host. Private, fast, and responsive across PC & Mobile.</p>
+              <div class="starter-chips">
+                <button class="chip-btn" data-prompt="Summarize key points: ">Summarize key points</button>
+                <button class="chip-btn" data-prompt="Write clean code for ">Write clean code</button>
+                <button class="chip-btn" data-prompt="Explain simply: ">Explain simply</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="attachmentChip" class="att-chip hidden">
+            <span id="attLabel"></span>
+            <button id="btnClearAtt" class="clear-att">✕</button>
+          </div>
+
+          <div class="composer-wrap">
+            <div class="composer-pill">
+              <button id="btnOptions" class="composer-icon" title="Chat Options">+</button>
+              <textarea id="chatInput" rows="1" placeholder="Ask anything"></textarea>
+              <button id="btnMic" class="composer-icon" title="Mic / Voice">🎤</button>
+              <button id="btnSend" class="send-btn" title="Send">↑</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="pageModels" class="page hidden"></section>
+        <section id="pageMemory" class="page hidden"></section>
+        <section id="pageSettings" class="page hidden"></section>
+      </main>
+    </div>
+
+    <!-- Chat Options Modal -->
+    <div id="optionsModal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3>Chat Options</h3>
+          <button class="icon-btn" id="closeOptions">✕</button>
+        </div>
+        <div class="option-grid">
+          <button id="optFiles" class="opt-card"><span>📄</span><strong>Files</strong></button>
+          <button id="optPhotos" class="opt-card"><span>🖼️</span><strong>Photos</strong></button>
+          <button id="optWeb" class="opt-card"><span>🌐</span><strong>Websearch</strong></button>
+        </div>
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>Thinking Level</span>
+            <span id="thinkingLabel" class="badge">Off</span>
+          </div>
+          <input id="thinkingRange" type="range" min="0" max="4" step="1" value="0" />
+          <div class="slider-ticks"><span>Off</span><span>Low</span><span>Med</span><span>High</span><span>Max</span></div>
+        </div>
+        <label class="switch-row">
+          <span>Uncensor Mode</span>
+          <input id="chkUncensor" type="checkbox" />
+        </label>
+      </div>
+    </div>
+
+    <input id="fileInput" type="file" class="hidden" />
+    <input id="photoInput" type="file" accept="image/*" class="hidden" />
+    <div id="toast" class="toast hidden"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

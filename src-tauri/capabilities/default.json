@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.tauri.app/schema/2",
+  "identifier": "default",
+  "description": "Default capability for ATONIX desktop window",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "dialog:default",
+    "fs:default",
+    "notification:default"
+  ]
+}

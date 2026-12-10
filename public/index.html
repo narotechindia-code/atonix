@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ATONIX — Run AI Models Locally</title>
+    <meta
+      name="description"
+      content="Full-stack local GGUF model hosting, OpenAI-compatible API, and real-time hardware telemetry for Windows — powered by llama.cpp and Rust."
+    />
+    <link rel="icon" type="image/png" href="./logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geom:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Floating Two-Part Navbar -->
+    <header class="floating-nav-wrap">
+      <div class="floating-nav">
+        <div class="nav-pill-left">
+          <a href="#top" class="brand" aria-label="ATONIX Home">
+            <img src="./logo.png" alt="ATONIX" class="brand-logo" />
+            <span class="brand-name">atonix</span>
+          </a>
+
+          <nav class="nav-links" aria-label="Primary">
+            <a href="#platform" class="nav-link">Platform</a>
+            <a href="#download" class="nav-link">Windows x64</a>
+          </nav>
+        </div>
+
+        <div class="nav-connector" aria-hidden="true"></div>
+
+        <div class="nav-pill-right">
+          <a href="#platform" class="mono-link">DOCS</a>
+          <a href="#download" class="btn btn-dark btn-nav">DOWNLOAD</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero-section">
+        <div class="hero-aura" aria-hidden="true"></div>
+        <div class="container hero-grid">
+          <div class="hero-left reveal">
+            <div class="announce-pill">
+              <span class="announce-tag">NEW</span>
+              <span class="announce-text">ATONIX v1.0.0 for Windows x64 →</span>
+            </div>
+
+            <h1 class="hero-h1">
+              <span class="h1-solid">Run what's next</span>
+              <span class="h1-muted">on your Local AI Host</span>
+            </h1>
+
+            <p class="hero-sub">
+              Full-stack GGUF hosting, OpenAI-compatible API, and real-time GPU telemetry—built with Rust, Tauri, and llama.cpp.
+            </p>
+
+            <div class="hero-ctas">
+              <a href="#download" class="btn btn-dark">DOWNLOAD SETUP</a>
+              <a href="#platform" class="btn btn-light">EXPLORE PLATFORM</a>
+            </div>
+          </div>
+
+          <div class="hero-right reveal delay-1" aria-label="ATONIX Architecture Diagram">
+            <div class="geo-stage">
+              <div class="callout c-top">
+                <span class="callout-dot"></span>
+                <span class="mono-label">VULKAN &amp; CPU OFFLOADING</span>
+              </div>
+              <div class="callout c-mid">
+                <span class="callout-dot"></span>
+                <span class="mono-label">LOCAL OPENAI API :8080</span>
+              </div>
+              <div class="callout c-bot">
+                <span class="callout-dot"></span>
+                <span class="mono-label">AMD ADL / NVIDIA NVML</span>
+              </div>
+
+              <svg class="geo-svg" viewBox="0 0 480 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="gBlue" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#60A5FA" />
+                    <stop offset="100%" stop-color="#2563EB" />
+                  </linearGradient>
+                  <linearGradient id="gPurple" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#8B5CF6" />
+                    <stop offset="100%" stop-color="#6D28D9" />
+                  </linearGradient>
+                  <linearGradient id="gCoral" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#FB7185" />
+                    <stop offset="100%" stop-color="#EA580C" />
+                  </linearGradient>
+                  <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.9" />
+                    <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0.65" />
+                  </linearGradient>
+                </defs>
+                <!-- Central translucent disc -->
+                <circle cx="220" cy="205" r="108" fill="url(#gGlass)" stroke="#93C5FD" stroke-width="1.5" />
+                <!-- Left blue/purple tilted disc -->
+                <ellipse cx="145" cy="225" rx="34" ry="86" transform="rotate(-18 145 225)" fill="url(#gBlue)" />
+                <ellipse cx="145" cy="255" rx="76" ry="22" transform="rotate(-14 145 255)" fill="url(#gPurple)" />
+                <!-- Connector bar -->
+                <path d="M235 168 L365 132 L385 154 L255 190 Z" fill="url(#gPurple)" opacity="0.92" />
+                <!-- Right coral hexagon -->
+                <polygon points="348,80 398,108 398,176 348,204 298,176 298,108" fill="url(#gCoral)" />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Trusted / Supported Stack Strip -->
+        <div class="container stack-strip">
+          <span class="mono-eyebrow">POWERED BY</span>
+          <div class="stack-logos">
+            <span>llama.cpp</span>
+            <span>Tauri 2</span>
+            <span>Rust</span>
+            <span>Vulkan GPU</span>
+            <span>OpenAI API</span>
+            <span>AMD ADL</span>
+            <span>NVIDIA NVML</span>
+            <span>SQLite</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Platform Tabbed Showcase -->
+      <section id="platform" class="platform-section">
+        <div class="container">
+          <div class="centered-head reveal">
+            <h2 class="section-h2">One desktop runtime for every local workflow</h2>
+            <p class="section-sub">
+              Manage GGUF libraries, host an OpenAI-compatible API, and monitor hardware sensors from one unified interface.
+            </p>
+          </div>
+
+          <div class="platform-tabs" role="tablist">
+            <button class="ptab active" data-tab="hosting" role="tab">Model Hosting</button>
+            <button class="ptab" data-tab="api" role="tab">Local API</button>
+            <button class="ptab" data-tab="telemetry" role="tab">Hardware Monitor</button>
+          </div>
+
+          <div class="platform-showcase reveal">
+            <div class="ps-left">
+              <div class="ps-item active" data-tab="hosting">
+                <div class="ps-head">
+                  <span class="ps-badge tint-mint">01</span>
+                  <span>Zero-Copy GGUF Library &amp; Profiles</span>
+                </div>
+                <p class="ps-body">
+                  Parse GGUF headers directly in Rust without copying multi-gigabyte files. Edit display names, logos, tags, context windows, and generation defaults independently.
+                </p>
+              </div>
+              <div class="ps-item" data-tab="api">
+                <div class="ps-head">
+                  <span class="ps-badge tint-blue">02</span>
+                  <span>OpenAI-Compatible Local &amp; LAN Server</span>
+                </div>
+                <p class="ps-body">
+                  Serve /v1/chat/completions, /v1/completions, and /v1/models on 127.0.0.1:8080 or LAN with SHA-256 Bearer keys, token limits, and real-time token accounting.
+                </p>
+              </div>
+              <div class="ps-item" data-tab="telemetry">
+                <div class="ps-head">
+                  <span class="ps-badge tint-lavender">03</span>
+                  <span>Vendor-Agnostic GPU &amp; System Telemetry</span>
+                </div>
+                <p class="ps-body">
+                  Native AMD ADL, NVIDIA NVML, DXGI, and Windows PDH telemetry with explicit sensor sources and honest N/A reporting when a sensor is unavailable.
+                </p>
+              </div>
+            </div>
+
+            <div class="ps-right">
+              <div class="ps-preview-frame" id="ps-frame">
+                <div class="code-card">
+                  <div class="code-head">
+                    <span class="mono-label" id="ps-code-title">LLAMA-SERVER RUNTIME</span>
+                    <span class="mc-badge">LOCAL</span>
+                  </div>
+                  <pre class="code-body" id="ps-code-body">curl http://127.0.0.1:8080/v1/chat/completions \
+  -H "Authorization: Bearer atonix_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "Qwen2.5-Coder-32B",
+    "messages": [{"role": "user", "content": "Optimize this query"}],
+    "stream": true
+  }'</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Conversion CTA -->
+      <section id="download" class="cta-section">
+        <div class="cta-wash" aria-hidden="true"></div>
+        <div class="container cta-inner reveal">
+          <h2 class="section-h2">Start hosting local models with ATONIX</h2>
+          <p class="section-sub">
+            Windows 10 &amp; 11 (64-bit) • Bundled llama.cpp Vulkan Runtime • ATONIX-Setup-x64.exe
+          </p>
+          <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" class="btn btn-dark btn-cta-lg">DOWNLOAD ATONIX v1.0.0</a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Rounded Footer -->
+    <footer class="footer-wrap">
+      <div class="container footer-card">
+        <div class="footer-grid">
+          <div class="footer-brand-col">
+            <div class="brand">
+              <img src="./logo.png" alt="ATONIX" class="brand-logo" />
+              <span class="brand-name">atonix</span>
+            </div>
+            <p class="footer-tagline">Private, high-performance local GGUF model hosting for Windows.</p>
+          </div>
+
+          <div class="footer-col">
+            <div class="footer-h">PRODUCT</div>
+            <a href="#models">Model Library</a>
+            <a href="#platform">Inference Console</a>
+            <a href="#platform">Local API</a>
+          </div>
+
+          <div class="footer-col">
+            <div class="footer-h">TELEMETRY</div>
+            <a href="#platform">AMD ADL</a>
+            <a href="#platform">NVIDIA NVML</a>
+            <a href="#platform">Windows PDH</a>
+          </div>
+
+          <div class="footer-col">
+            <div class="footer-h">DOMAIN</div>
+            <a href="https://atonix.narotech.in" target="_blank" rel="noopener noreferrer">atonix.narotech.in</a>
+            <a href="#download">Windows x64</a>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span class="mono-label">© <span id="year"></span> ATONIX • <a href="https://atonix.narotech.in" target="_blank" rel="noopener noreferrer">atonix.narotech.in</a></span>
+          <span class="mono-label">WINDOWS 10 / 11 X64</span>
+        </div>
+
+        <div class="footer-watermark" aria-hidden="true">atonix</div>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+name: Build ATONIX Mac
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install llama.cpp (Metal)
+        run: brew install llama.cpp
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build ATONIX Mac (.app & .dmg)
+        run: npx tauri build --config src-tauri/tauri.macos.conf.json
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATONIX-Mac-dmg
+          path: src-tauri/target/release/bundle/dmg/*.dmg
