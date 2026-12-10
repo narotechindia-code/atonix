@@ -25,6 +25,8 @@
     "targets": ["dmg", "app"],
     "resources": [],
     "icon": [
+      "icons/icon.icns",
+      "icons/128x128.png",
       "icons/icon.png"
     ],
     "macOS": {

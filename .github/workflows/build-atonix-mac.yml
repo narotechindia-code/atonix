@@ -16,6 +16,8 @@ jobs:
         run: brew install llama.cpp
       - name: Install frontend dependencies
         run: npm ci
+      - name: Generate macOS app icons
+        run: npx tauri icon Assets/Logo/Logo.png
       - name: Build ATONIX Mac (.app & .dmg)
         run: npx tauri build --config src-tauri/tauri.macos.conf.json
       - name: Upload macOS DMG
