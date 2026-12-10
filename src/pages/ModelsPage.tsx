@@ -93,6 +93,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
     resolvedSize: number | null;
   } | null>(null);
   const [diskInfo, setDiskInfo] = useState<DownloadDiskInfo | null>(null);
+  const [downloadedByKey, setDownloadedByKey] = useState<Record<string, ModelProfile>>({});
 
   useEffect(() => {
     const unlisten = listen<HfDownloadProgressEvent>('hf-download-progress', (ev) => {
@@ -183,7 +184,10 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
       savedPath: null,
     }));
     try {
-      await api.downloadHuggingFaceModel(repoId, filename, defaultDownloadDir || null);
+      const imported = await api.downloadHuggingFaceModel(repoId, filename, defaultDownloadDir || null);
+      setDownloadedByKey((prev) => ({ ...prev, [key]: imported }));
+      setDownloadingKey(null);
+      setPausedKey(null);
     } catch (e) {
       const msg = String(e);
       setDownloadingKey(null);
@@ -1006,6 +1010,19 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
         const dlPct = progForThis?.totalBytes
           ? Math.min(100, Math.round((progForThis.downloadedBytes / progForThis.totalBytes) * 100))
           : 0;
+        const baseFileName = file.rfilename.split('/').pop() || file.rfilename;
+        const importedModel =
+          downloadedByKey[activeKey] ||
+          models.find(
+            (m) =>
+              m.fileName.toLowerCase() === baseFileName.toLowerCase() ||
+              (progForThis?.savedPath && m.filePath === progForThis.savedPath),
+          ) ||
+          null;
+        const isDownloadedThis =
+          !isDownloadingThis &&
+          !isPausedThis &&
+          Boolean(importedModel || (progForThis?.done && !progForThis.error && progForThis.savedPath));
 
         return (
           <div
@@ -1143,7 +1160,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                 </div>
               </div>
 
-              {/* Live Download Progress + Bottom Download / Pause / Resume */}
+              {/* Live Download Progress + Downloaded State + Bottom Download / Pause / Resume / Load */}
               {progForThis && !progForThis.done && (
                 <div style={{ display: 'grid', gap: 6 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600 }}>
@@ -1159,6 +1176,29 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                 </div>
               )}
 
+              {isDownloadedThis && (
+                <div
+                  style={{
+                    padding: '10px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--accent)',
+                    backgroundColor: 'var(--bg-active-pill)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: 'var(--accent)',
+                  }}
+                >
+                  <span>Downloaded &amp; Imported</span>
+                  <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>
+                    {importedModel?.fileName || baseFileName}
+                  </span>
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: 10 }}>
                 {isDownloadingThis ? (
                   <button
@@ -1169,6 +1209,30 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                   >
                     Pause Download
                   </button>
+                ) : isDownloadedThis && importedModel ? (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ flex: 1, padding: '12px 16px', fontWeight: 700 }}
+                      disabled={busyId === importedModel.id}
+                      onClick={() => {
+                        setViewMoreItem(null);
+                        setShowHfDrawer(false);
+                        void handleLoadClick(importedModel.id);
+                      }}
+                    >
+                      <Play size={15} /> {busyId === importedModel.id ? 'Loading...' : 'Load Model'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '12px 16px', fontWeight: 700 }}
+                      onClick={() => void handleStartHfDownload(repo.id, file.rfilename)}
+                    >
+                      Re-download
+                    </button>
+                  </>
                 ) : (
                   <button
                     type="button"
@@ -1180,7 +1244,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                     <Download size={15} /> {isPausedThis ? 'Resume Download' : 'Download Model'}
                   </button>
                 )}
-                {(isDownloadingThis || isPausedThis || (progForThis && progForThis.downloadedBytes > 0)) && (
+                {(isDownloadingThis || isPausedThis || (progForThis && !progForThis.done && progForThis.downloadedBytes > 0)) && (
                   <button
                     type="button"
                     className="btn btn-danger"

@@ -61,7 +61,8 @@ fn import_model_file(state: State<'_, AppState>, file_path: String) -> Result<Mo
         return Err("Only .gguf model files are supported".to_string());
     }
     let canon = path.canonicalize().unwrap_or(path);
-    let canon_str = canon.to_string_lossy().to_string();
+    let canon_raw = canon.to_string_lossy().to_string();
+    let canon_str = canon_raw.strip_prefix(r"\\?\").unwrap_or(&canon_raw).to_string();
 
     let meta = gguf::parse_gguf_file(&canon)?;
     if let Some(existing_name) = state.db.find_duplicate_model(&canon_str, &meta.file_hash)? {
@@ -1874,9 +1875,15 @@ async fn download_huggingface_model(
     file.flush().await.map_err(|e| e.to_string())?;
     drop(file);
 
-    let _ = tokio::fs::rename(&part_path, &dest_path).await;
+    if dest_path.exists() {
+        let _ = tokio::fs::remove_file(&dest_path).await;
+    }
+    tokio::fs::rename(&part_path, &dest_path)
+        .await
+        .map_err(|e| format!("Failed to finalize downloaded model file: {e}"))?;
 
-    let saved_str = dest_path.to_string_lossy().to_string();
+    let saved_raw = dest_path.to_string_lossy().to_string();
+    let saved_str = saved_raw.strip_prefix(r"\\?\").unwrap_or(&saved_raw).to_string();
     let _ = app.emit(
         "hf-download-progress",
         HfDownloadProgressEvent {
@@ -1891,7 +1898,18 @@ async fn download_huggingface_model(
         },
     );
 
-    let record = import_model_file(state, saved_str)?;
+    let record = match import_model_file(state.clone(), saved_str.clone()) {
+        Ok(r) => r,
+        Err(e) if e.contains("Duplicate model") => {
+            state
+                .db
+                .list_models()?
+                .into_iter()
+                .find(|m| m.file_name.eq_ignore_ascii_case(&safe_name) || m.file_path == saved_str)
+                .ok_or(e)?
+        }
+        Err(e) => return Err(e),
+    };
     let _ = app.emit("app-data-changed", "models");
     Ok(record)
 }
