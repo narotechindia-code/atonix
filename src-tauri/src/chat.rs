@@ -338,9 +338,9 @@ pub async fn send_chat_message(
             browser_context = format!(
                 "\n[Embedded Multi-Tab Browser State]\nActive Tab: {}\nOpen Tabs:\n{}\nCurrent URL: {}\nTitle: {}\nVisible Text Preview:\n{}\n\
                  Interactive Elements (top 20):\n{}\n\
-                 You may control or annotate the browser (including multiple tabs simultaneously for research) using tags:\n\
-                 [BROWSER_NAVIGATE: https://...]\n[BROWSER_NEW_TAB: https://...]\n[BROWSER_SWITCH_TAB: tab-1]\n[BROWSER_CLOSE_TAB: tab-1]\n[BROWSER_INSPECT_ALL_TABS]\n[BROWSER_CLICK: css_or_xpath]\n[BROWSER_FILL: css_selector | value]\n[BROWSER_SCROLL: down|up|top|bottom|visible_text]\n[BROWSER_HIGHLIGHT: visible_text_or_selector | optional label]\n[BROWSER_DRAW_BOX: x,y,width,height | optional label]\n[BROWSER_CLEAR_HIGHLIGHTS]\n[BROWSER_SUBMIT: css_selector]\n\
-                 IMPORTANT: After outputting browser navigation/tab/click/scroll tags, you will receive the loaded page observation automatically—never stop at just saying 'navigated', always continue and complete the full analysis/comparison/copying task.\n",
+                 You may control or annotate the browser (including multiple tabs simultaneously for research) using ONLY these exact single-line tags (do NOT invent [BROWSER_ACTION: ...] or nested brackets):\n\
+                 [BROWSER_NAVIGATE: https://...]\n[BROWSER_NEW_TAB: https://...]\n[BROWSER_SWITCH_TAB: tab-1]\n[BROWSER_CLOSE_TAB: tab-1]\n[BROWSER_INSPECT_ALL_TABS]\n[BROWSER_CLICK: css_or_xpath]\n[BROWSER_FILL: css_selector | value]\n[BROWSER_PRESS: Enter]\n[BROWSER_SCROLL: down|up|top|bottom|visible_text]\n[BROWSER_HIGHLIGHT: visible_text_or_selector | optional label]\n[BROWSER_DRAW_BOX: x,y,width,height | optional label]\n[BROWSER_CLEAR_HIGHLIGHTS]\n[BROWSER_SUBMIT: css_selector]\n\
+                 IMPORTANT: After outputting browser navigation/tab/click/fill/scroll tags, you will receive the loaded page observation automatically—never stop at just saying 'navigated', always continue and complete the full search/analysis/comparison/copying task.\n",
                 bstate.active_tab_id,
                 tabs_summary,
                 dom.url,
@@ -673,7 +673,7 @@ pub async fn send_chat_message(
     let mut out_tokens = 0u64;
     let mut stopped = false;
 
-    for round in 0..4 {
+    for round in 0..6 {
         let resp = client
             .post(&url)
             .json(&serde_json::json!({
@@ -779,7 +779,7 @@ pub async fn send_chat_message(
         let (did_browser_action, browser_obs) =
             execute_browser_tags(app, browser, &round_content, is_write_or_admin).await;
 
-        if did_browser_action && round < 3 && !browser_obs.is_empty() {
+        if did_browser_action && round < 5 && !browser_obs.is_empty() {
             oai_messages.push(serde_json::json!({ "role": "assistant", "content": round_content }));
             oai_messages.push(serde_json::json!({
                 "role": "user",
@@ -1040,6 +1040,138 @@ fn apply_work_edit_tags(
     }
 }
 
+fn extract_next_browser_tag(rest: &str) -> Option<(usize, usize, &str)> {
+    let idx = rest.find("[BROWSER_")?;
+    let after = &rest[idx..];
+    let mut depth = 0i32;
+    let mut in_str = false;
+    let mut quote_ch = '"';
+    let mut escaped = false;
+    for (i, ch) in after.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if in_str {
+            if ch == '\\' {
+                escaped = true;
+            } else if ch == quote_ch {
+                in_str = false;
+            }
+            continue;
+        }
+        if ch == '"' || ch == '\'' {
+            in_str = true;
+            quote_ch = ch;
+        } else if ch == '[' {
+            depth += 1;
+        } else if ch == ']' {
+            depth -= 1;
+            if depth == 0 {
+                let tag = &after[..=i];
+                return Some((idx, idx + i + 1, tag));
+            }
+        }
+    }
+    None
+}
+
+fn extract_bracket_kv(src: &str, key: &str) -> Option<String> {
+    let low = src.to_lowercase();
+    let pat = format!("{key}=");
+    let pos = low.find(&pat)?;
+    let val_start = &src[pos + pat.len()..].trim_start();
+    if let Some(q) = val_start.chars().next().filter(|&c| c == '"' || c == '\'') {
+        let inner = &val_start[1..];
+        if let Some(end) = inner.find(q) {
+            return Some(inner[..end].to_string());
+        }
+    }
+    let end = val_start.find(|c: char| c == ']' || c.is_whitespace()).unwrap_or(val_start.len());
+    let val = val_start[..end].trim();
+    if val.is_empty() { None } else { Some(val.to_string()) }
+}
+
+async fn execute_browser_action_directive(
+    app: &AppHandle,
+    browser: &Arc<BrowserController>,
+    inner: &str,
+    auto_confirm: bool,
+    logs: &mut Vec<String>,
+    did_action: &mut bool,
+    navigated: &mut bool,
+) {
+    let trimmed = inner.trim();
+    // 1. Try JSON payload: {"action":"fill","selector":"#id","value":"..."}
+    if trimmed.starts_with('{') {
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(trimmed) {
+            let act = v["action"].as_str().or_else(|| v["type"].as_str()).unwrap_or("").to_lowercase();
+            let sel = v["selector"].as_str().or_else(|| v["element"].as_str()).or_else(|| v["target"].as_str());
+            let val = v["value"].as_str().or_else(|| v["text"].as_str()).or_else(|| v["url"].as_str());
+            if !act.is_empty() {
+                *did_action = true;
+                if matches!(act.as_str(), "click" | "submit" | "navigate") {
+                    *navigated = true;
+                }
+                if act == "navigate" {
+                    if let Some(u) = val.or(sel) {
+                        let _ = browser.navigate(app, u);
+                        logs.push(format!("Navigated to {u}"));
+                    }
+                } else {
+                    match browser.perform_action(app, &act, sel, val, auto_confirm).await {
+                        Ok(res) => logs.push(format!("Action {act}: {res}")),
+                        Err(e) => logs.push(format!("Action {act} error: {e}")),
+                    }
+                }
+                return;
+            }
+        }
+    }
+
+    // 2. Parse model-emitted bracket DSL e.g.:
+    //    input[text="mobile phones under 20000"] [element=#twotabsearchtextbox] [click][element=#nav-search-submit-button]
+    let low = trimmed.to_lowercase();
+    if let Some(text_val) = extract_bracket_kv(trimmed, "text").or_else(|| extract_bracket_kv(trimmed, "value")) {
+        // Find element before [click] if both input and click appear
+        let input_chunk = low.find("[click]").map(|i| &trimmed[..i]).unwrap_or(trimmed);
+        let sel = extract_bracket_kv(input_chunk, "element")
+            .or_else(|| extract_bracket_kv(input_chunk, "selector"))
+            .or_else(|| extract_bracket_kv(trimmed, "element"))
+            .or_else(|| extract_bracket_kv(trimmed, "selector"));
+        if let Some(sel) = sel {
+            *did_action = true;
+            match browser.perform_action(app, "fill", Some(&sel), Some(&text_val), auto_confirm).await {
+                Ok(res) => logs.push(format!("Filled {sel}: {res}")),
+                Err(e) => logs.push(format!("Fill {sel} error: {e}")),
+            }
+        }
+    }
+    if let Some(click_idx) = low.find("click") {
+        let click_chunk = &trimmed[click_idx..];
+        if let Some(sel) = extract_bracket_kv(click_chunk, "element")
+            .or_else(|| extract_bracket_kv(click_chunk, "selector"))
+        {
+            *did_action = true;
+            *navigated = true;
+            match browser.perform_action(app, "click", Some(&sel), None, auto_confirm).await {
+                Ok(res) => logs.push(format!("Clicked {sel}: {res}")),
+                Err(e) => logs.push(format!("Click {sel} error: {e}")),
+            }
+        }
+    }
+    if low.contains("submit") {
+        if let Some(sel) = extract_bracket_kv(trimmed, "element").or_else(|| extract_bracket_kv(trimmed, "selector")) {
+            *did_action = true;
+            *navigated = true;
+            match browser.perform_action(app, "submit", Some(&sel), None, auto_confirm).await {
+                Ok(res) => logs.push(format!("Submitted {sel}: {res}")),
+                Err(e) => logs.push(format!("Submit {sel} error: {e}")),
+            }
+        }
+    }
+}
+
 async fn execute_browser_tags(
     app: &AppHandle,
     browser: &Arc<BrowserController>,
@@ -1049,18 +1181,17 @@ async fn execute_browser_tags(
     let mut rest = content;
     let mut did_action = false;
     let mut navigated = false;
+    let mut opened_just_now = false;
     let mut inspect_all = false;
     let mut logs = Vec::new();
 
-    while let Some(idx) = rest.find("[BROWSER_") {
-        let after = &rest[idx..];
-        let Some(end) = after.find(']') else { break };
-        let tag = &after[..=end];
+    while let Some((_start, end, tag)) = extract_next_browser_tag(rest) {
         if let Some(url) = tag.strip_prefix("[BROWSER_NAVIGATE:").and_then(|s| s.strip_suffix(']')) {
             let target_url = url.trim();
             did_action = true;
             navigated = true;
             if !browser.get_state().open {
+                opened_just_now = true;
                 let _ = app.emit("browser-open-request", serde_json::json!({ "url": target_url }));
             } else {
                 let _ = browser.navigate(app, target_url);
@@ -1071,6 +1202,7 @@ async fn execute_browser_tags(
             did_action = true;
             navigated = true;
             if !browser.get_state().open {
+                opened_just_now = true;
                 let _ = app.emit("browser-open-request", serde_json::json!({ "url": target_url }));
             } else {
                 let _ = browser.new_tab(app, Some(target_url));
@@ -1088,13 +1220,29 @@ async fn execute_browser_tags(
         } else if let Some(sel) = tag.strip_prefix("[BROWSER_CLICK:").and_then(|s| s.strip_suffix(']')) {
             did_action = true;
             navigated = true;
-            let _ = browser.perform_action(app, "click", Some(sel.trim()), None, auto_confirm).await;
-            logs.push(format!("Clicked {}", sel.trim()));
-        } else if let Some(inner) = tag.strip_prefix("[BROWSER_FILL:").and_then(|s| s.strip_suffix(']')) {
+            match browser.perform_action(app, "click", Some(sel.trim()), None, auto_confirm).await {
+                Ok(res) => logs.push(format!("Clicked {}: {res}", sel.trim())),
+                Err(e) => logs.push(format!("Click {} error: {e}", sel.trim())),
+            }
+        } else if let Some(inner) = tag
+            .strip_prefix("[BROWSER_FILL:")
+            .or_else(|| tag.strip_prefix("[BROWSER_TYPE:"))
+            .or_else(|| tag.strip_prefix("[BROWSER_INPUT:"))
+            .and_then(|s| s.strip_suffix(']'))
+        {
             if let Some((sel, val)) = inner.split_once('|') {
                 did_action = true;
-                let _ = browser.perform_action(app, "fill", Some(sel.trim()), Some(val.trim()), auto_confirm).await;
-                logs.push(format!("Filled {}", sel.trim()));
+                match browser.perform_action(app, "fill", Some(sel.trim()), Some(val.trim()), auto_confirm).await {
+                    Ok(res) => logs.push(format!("Filled {}: {res}", sel.trim())),
+                    Err(e) => logs.push(format!("Fill {} error: {e}", sel.trim())),
+                }
+            }
+        } else if let Some(key) = tag.strip_prefix("[BROWSER_PRESS:").and_then(|s| s.strip_suffix(']')) {
+            did_action = true;
+            navigated = true;
+            match browser.perform_action(app, "press_key", None, Some(key.trim()), auto_confirm).await {
+                Ok(res) => logs.push(format!("Pressed {}: {res}", key.trim())),
+                Err(e) => logs.push(format!("Press {} error: {e}", key.trim())),
             }
         } else if let Some(inner) = tag.strip_prefix("[BROWSER_SCROLL:").and_then(|s| s.strip_suffix(']')) {
             did_action = true;
@@ -1114,18 +1262,38 @@ async fn execute_browser_tags(
         } else if let Some(sel) = tag.strip_prefix("[BROWSER_SUBMIT:").and_then(|s| s.strip_suffix(']')) {
             did_action = true;
             navigated = true;
-            let _ = browser.perform_action(app, "submit", Some(sel.trim()), None, auto_confirm).await;
-            logs.push(format!("Submitted {}", sel.trim()));
+            match browser.perform_action(app, "submit", Some(sel.trim()), None, auto_confirm).await {
+                Ok(res) => logs.push(format!("Submitted {}: {res}", sel.trim())),
+                Err(e) => logs.push(format!("Submit {} error: {e}", sel.trim())),
+            }
+        } else if let Some(inner) = tag.strip_prefix("[BROWSER_ACTION:").and_then(|s| s.strip_suffix(']')) {
+            execute_browser_action_directive(
+                app,
+                browser,
+                inner,
+                auto_confirm,
+                &mut logs,
+                &mut did_action,
+                &mut navigated,
+            )
+            .await;
         }
-        rest = &after[end + 1..];
+        rest = &rest[end..];
     }
 
     if !did_action {
         return (false, String::new());
     }
 
-    if navigated {
-        tokio::time::sleep(std::time::Duration::from_millis(1800)).await;
+    if navigated || opened_just_now {
+        // Wait for WebView2 to open & finish initial navigation (up to ~4.5s)
+        for step in 0..15 {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            let st = browser.get_state();
+            if st.open && !st.loading && step >= 3 {
+                break;
+            }
+        }
     } else {
         tokio::time::sleep(std::time::Duration::from_millis(350)).await;
     }

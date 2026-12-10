@@ -706,29 +706,71 @@ impl BrowserController {
         let js = match lower_act.as_str() {
             "click" => format!(
                 r#"(function(){{
-  const s = {sel_json};
+  const s = ({sel_json} || '').trim();
   let el = null;
   if (s.startsWith('//') || s.startsWith('(')) {{
-    const xp = document.evaluate(s, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
-    el = xp && xp.nodeType === 3 ? xp.parentElement : xp;
-  }} else {{
-    el = document.querySelector(s);
+    try {{
+      const xp = document.evaluate(s, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+      el = xp && xp.nodeType === 3 ? xp.parentElement : xp;
+    }} catch (_) {{}}
+  }} else if (s) {{
+    try {{ el = document.querySelector(s); }} catch (_) {{}}
+  }}
+  if (!el && s) {{
+    const q = s.replace(/^text:/i, '').trim().toLowerCase();
+    const candidates = Array.from(document.querySelectorAll('button,a,input[type=submit],input[type=button],[role=button],[aria-label]'));
+    el = candidates.find(c => c.offsetParent !== null && (
+      (c.innerText || '').trim().toLowerCase() === q ||
+      (c.getAttribute('aria-label') || '').trim().toLowerCase() === q ||
+      (c.value || '').trim().toLowerCase() === q
+    )) || candidates.find(c => c.offsetParent !== null && (
+      (c.innerText || '').toLowerCase().includes(q) ||
+      (c.getAttribute('aria-label') || '').toLowerCase().includes(q)
+    ));
   }}
   if (!el) return {{ ok: false, error: 'Element not found: ' + s }};
   el.scrollIntoView({{ block: 'center', behavior: 'smooth' }});
+  el.focus && el.focus();
   el.click();
   return {{ ok: true, action: 'click', target: s }};
 }})()"#
             ),
             "fill" | "type" => format!(
                 r#"(function(){{
-  const el = document.querySelector({sel_json});
-  if (!el) return {{ ok: false, error: 'Input element not found: ' + {sel_json} }};
+  const s = ({sel_json} || '').trim();
+  let el = null;
+  if (s.startsWith('//') || s.startsWith('(')) {{
+    try {{
+      const xp = document.evaluate(s, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
+      el = xp && xp.nodeType === 3 ? xp.parentElement : xp;
+    }} catch (_) {{}}
+  }} else if (s) {{
+    try {{ el = document.querySelector(s); }} catch (_) {{}}
+  }}
+  if (!el && s) {{
+    const q = s.toLowerCase();
+    const inputs = Array.from(document.querySelectorAll('input:not([type=hidden]),textarea,[contenteditable=true]'));
+    el = inputs.find(i => i.offsetParent !== null && (
+      (i.getAttribute('placeholder') || '').toLowerCase().includes(q) ||
+      (i.getAttribute('aria-label') || '').toLowerCase().includes(q) ||
+      (i.getAttribute('name') || '').toLowerCase() === q ||
+      (i.id || '').toLowerCase() === q
+    ));
+  }}
+  if (!el) return {{ ok: false, error: 'Input element not found: ' + s }};
+  el.scrollIntoView({{ block: 'center', behavior: 'smooth' }});
   el.focus();
-  el.value = {val_json};
+  const val = {val_json};
+  if (el.isContentEditable) {{
+    el.textContent = val;
+  }} else {{
+    const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement?.prototype : window.HTMLInputElement?.prototype;
+    const desc = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+    if (desc && desc.set) {{ desc.set.call(el, val); }} else {{ el.value = val; }}
+  }}
   el.dispatchEvent(new Event('input', {{ bubbles: true }}));
   el.dispatchEvent(new Event('change', {{ bubbles: true }}));
-  return {{ ok: true, action: 'fill', target: {sel_json} }};
+  return {{ ok: true, action: 'fill', target: s, value: val }};
 }})()"#
             ),
             "select" => format!(
@@ -771,12 +813,20 @@ impl BrowserController {
   return {{ ok: true, action: 'hover' }};
 }})()"#
             ),
-            "press_key" => format!(
+            "press_key" | "press" => format!(
                 r#"(function(){{
-  const active = document.activeElement || document.body;
-  active.dispatchEvent(new KeyboardEvent('keydown', {{ key: {val_json}, bubbles: true }}));
-  active.dispatchEvent(new KeyboardEvent('keyup', {{ key: {val_json}, bubbles: true }}));
-  return {{ ok: true, action: 'press_key', key: {val_json} }};
+  const k = {val_json} || 'Enter';
+  const s = ({sel_json} || '').trim();
+  const active = (s ? document.querySelector(s) : null) || document.activeElement || document.body;
+  const opts = {{ key: k, code: k === 'Enter' ? 'Enter' : k, keyCode: k === 'Enter' ? 13 : 0, which: k === 'Enter' ? 13 : 0, bubbles: true, cancelable: true }};
+  active.dispatchEvent(new KeyboardEvent('keydown', opts));
+  active.dispatchEvent(new KeyboardEvent('keypress', opts));
+  active.dispatchEvent(new KeyboardEvent('keyup', opts));
+  if (k === 'Enter' && active && active.form) {{
+    if (typeof active.form.requestSubmit === 'function') active.form.requestSubmit();
+    else active.form.submit();
+  }}
+  return {{ ok: true, action: 'press_key', key: k }};
 }})()"#
             ),
             "highlight" | "highlight_text" => format!(

@@ -122,6 +122,54 @@ function sanitizeAndExtractActions(raw: string): { cleanText: string; actions: s
     actions.push('Cleared browser highlights');
     return '';
   });
+  text = text.replace(/\[BROWSER_CLICK:\s*([^\]]+)\]/g, (_m, sel) => {
+    actions.push(`Clicked ${String(sel).trim()}`);
+    return '';
+  });
+  text = text.replace(/\[BROWSER_(?:FILL|TYPE|INPUT):\s*([^\]]+)\]/g, (_m, inner) => {
+    const sel = String(inner).split('|')[0]?.trim();
+    actions.push(`Filled ${sel || 'input'}`);
+    return '';
+  });
+  text = text.replace(/\[BROWSER_PRESS:\s*([^\]]+)\]/g, (_m, key) => {
+    actions.push(`Pressed ${String(key).trim()}`);
+    return '';
+  });
+  text = text.replace(/\[BROWSER_SUBMIT:\s*([^\]]+)\]/g, (_m, sel) => {
+    actions.push(`Submitted ${String(sel).trim()}`);
+    return '';
+  });
+  // Bracket-depth strip for [BROWSER_ACTION: ...] (handles nested [...] inside)
+  while (true) {
+    const idx = text.indexOf('[BROWSER_ACTION:');
+    if (idx === -1) break;
+    let depth = 0;
+    let inStr = false;
+    let quoteChar = '"';
+    let escaped = false;
+    let endIdx = -1;
+    for (let i = idx; i < text.length; i++) {
+      const ch = text[i];
+      if (escaped) { escaped = false; continue; }
+      if (inStr) {
+        if (ch === '\\') escaped = true;
+        else if (ch === quoteChar) inStr = false;
+        continue;
+      }
+      if (ch === '"' || ch === "'") { inStr = true; quoteChar = ch; }
+      else if (ch === '[') depth++;
+      else if (ch === ']') {
+        depth--;
+        if (depth === 0) { endIdx = i; break; }
+      }
+    }
+    if (endIdx === -1) {
+      text = text.slice(0, idx);
+      break;
+    }
+    actions.push('Executed browser action');
+    text = text.slice(0, idx) + text.slice(endIdx + 1);
+  }
   text = text.replace(/\[RUN_COMMAND:\s*([^\]]+)\]/g, (_m, cmd) => {
     actions.push(`Command: ${String(cmd).trim()}`);
     return '';
