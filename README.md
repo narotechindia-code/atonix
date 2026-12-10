@@ -50,6 +50,23 @@
 | **ATONIX CLI** | Windows Terminal | Dart Native + llama-server | [CLI (.zip)](https://github.com/narotechindia-code/atonix/releases/latest/download/ATONIX-CLI-win64.zip) |
 | **ATONIX Web** | Any Browser | Zero-Install Web Client | [Open ATONIX Web](https://atonix.narotech.in/web/) |
 
+## Feature Showcase
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="Assets/Promo/atonix-agents-hubs.jpg" alt="Custom Agents & Virtual Hubs" width="100%" />
+      <br />
+      <sub><strong>Custom Agents &amp; Virtual Hubs:</strong> Compose SKILLS.md agents, MCP tools, and local RAG documents into addressable virtual models.</sub>
+    </td>
+    <td width="50%">
+      <img src="Assets/Promo/atonix-browser-work.jpg" alt="Embedded AI Browser & Work Mode" width="100%" />
+      <br />
+      <sub><strong>Embedded AI Browser &amp; Work Mode:</strong> Inspect DOM, fill forms, highlight elements, and edit project files with diff review.</sub>
+    </td>
+  </tr>
+</table>
+
 ## Key Capabilities
 
 - **Zero-Copy GGUF Library & System-Compatible Downloader:** Parse GGUF headers directly without duplicating multi-gigabyte files. Search and download compatible single-file GGUFs from Hugging Face filtered to your live RAM/VRAM with Pause, Resume, Cancel & Delete, and one-click loading.
