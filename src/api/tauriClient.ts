@@ -319,6 +319,12 @@ export const api = {
     invoke<number | null>('get_hf_file_size', { repoId, filename }),
   pauseHuggingFaceDownload: () =>
     invoke<void>('pause_huggingface_download'),
+  cancelAndDeleteHfDownload: (repoId: string, filename: string, destDir?: string | null) =>
+    invoke<void>('cancel_and_delete_hf_download', {
+      repoId,
+      filename,
+      destDir: destDir ?? null,
+    }),
   downloadHuggingFaceModel: (repoId: string, filename: string, destDir?: string | null) =>
     invoke<ModelProfile>('download_huggingface_model', {
       repoId,

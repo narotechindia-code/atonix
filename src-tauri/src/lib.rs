@@ -1618,7 +1618,8 @@ fn get_download_disk_info(
     let target_dir = resolve_hf_target_dir(&state, dest_dir)?;
     let _ = std::fs::create_dir_all(&target_dir);
     let canon = target_dir.canonicalize().unwrap_or_else(|_| target_dir.clone());
-    let canon_str = canon.to_string_lossy().to_lowercase();
+    let canon_raw = canon.to_string_lossy().to_lowercase();
+    let canon_str = canon_raw.strip_prefix(r"\\?\").unwrap_or(&canon_raw).to_string();
 
     let disks = sysinfo::Disks::new_with_refreshed_list();
     let mut best_mount_len = 0usize;
@@ -1665,6 +1666,47 @@ fn pause_huggingface_download(state: State<'_, AppState>) -> Result<(), String> 
     state
         .hf_download_paused
         .store(true, std::sync::atomic::Ordering::SeqCst);
+    Ok(())
+}
+
+#[tauri::command]
+async fn cancel_and_delete_hf_download(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    repo_id: String,
+    filename: String,
+    dest_dir: Option<String>,
+) -> Result<(), String> {
+    use std::sync::atomic::Ordering;
+    state.hf_download_paused.store(true, Ordering::SeqCst);
+    tokio::time::sleep(std::time::Duration::from_millis(120)).await;
+
+    let target_dir = resolve_hf_target_dir(&state, dest_dir)?;
+    let safe_name = PathBuf::from(filename.trim())
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_else(|| "model.gguf".to_string());
+    let part_path = target_dir.join(format!("{safe_name}.part"));
+    let dest_path = target_dir.join(&safe_name);
+    if part_path.exists() {
+        let _ = std::fs::remove_file(&part_path);
+    }
+    if dest_path.exists() {
+        let _ = std::fs::remove_file(&dest_path);
+    }
+    let _ = app.emit(
+        "hf-download-progress",
+        HfDownloadProgressEvent {
+            repo_id,
+            filename: safe_name,
+            downloaded_bytes: 0,
+            total_bytes: None,
+            done: true,
+            paused: false,
+            error: None,
+            saved_path: None,
+        },
+    );
     Ok(())
 }
 
@@ -2113,6 +2155,7 @@ pub fn run() {
             get_download_disk_info,
             get_hf_file_size,
             pause_huggingface_download,
+            cancel_and_delete_hf_download,
             download_huggingface_model,
         ])
         .build(tauri::generate_context!())

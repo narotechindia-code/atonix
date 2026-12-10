@@ -203,6 +203,19 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
     }
   };
 
+  const handleCancelDeleteHfDownload = async (repoId: string, filename: string) => {
+    try {
+      await api.cancelAndDeleteHfDownload(repoId, filename, defaultDownloadDir || null);
+      setDownloadingKey(null);
+      setPausedKey(null);
+      setHfProgress(null);
+      api.getDownloadDiskInfo(defaultDownloadDir || null).then(setDiskInfo).catch(() => {});
+      onNotify('Download cancelled & partial file deleted');
+    } catch (e) {
+      onNotify(String(e), 'error');
+    }
+  };
+
   const categories = useMemo(() => {
     const set = new Set<string>(['All']);
     models.forEach((m) => set.add(m.category || 'General'));
@@ -1165,6 +1178,16 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                     onClick={() => void handleStartHfDownload(repo.id, file.rfilename)}
                   >
                     <Download size={15} /> {isPausedThis ? 'Resume Download' : 'Download Model'}
+                  </button>
+                )}
+                {(isDownloadingThis || isPausedThis || (progForThis && progForThis.downloadedBytes > 0)) && (
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    style={{ padding: '12px 16px', fontWeight: 700 }}
+                    onClick={() => void handleCancelDeleteHfDownload(repo.id, file.rfilename)}
+                  >
+                    Cancel &amp; Delete
                   </button>
                 )}
               </div>

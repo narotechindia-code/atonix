@@ -3483,8 +3483,9 @@ class _CompanionShellState extends State<CompanionShell>
           final isDl = _hfDownloadingKey == key;
           final isPaused = _hfPausedKey == key;
           final reqBytes = modelSize ?? _hfTotalBytes ?? 0;
-          final pctSpace = (freeBytes != null && freeBytes > 0 && reqBytes > 0)
-              ? (reqBytes / freeBytes).clamp(0.04, 1.0)
+          final avail = freeBytes;
+          final pctSpace = (avail != null && avail > 0 && reqBytes > 0)
+              ? (reqBytes / avail).clamp(0.04, 1.0)
               : 0.08;
           final dlPct = (_hfTotalBytes != null && _hfTotalBytes! > 0)
               ? (_hfDownloadedBytes / _hfTotalBytes!).clamp(0.0, 1.0)
@@ -3561,7 +3562,7 @@ class _CompanionShellState extends State<CompanionShell>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Available: ${freeBytes != null ? _fmtBytes(freeBytes) : "N/A"}',
+                              Text('Available: ${avail != null ? _fmtBytes(avail) : "N/A"}',
                                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                               Text('Required: ${reqBytes > 0 ? _fmtBytes(reqBytes) : "Unknown"}',
                                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
@@ -3574,7 +3575,7 @@ class _CompanionShellState extends State<CompanionShell>
                             borderRadius: BorderRadius.circular(999),
                             backgroundColor: _border,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              (freeBytes != null && reqBytes > freeBytes) ? Colors.redAccent : _accent,
+                              (avail != null && reqBytes > avail) ? Colors.redAccent : _accent,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -3601,32 +3602,68 @@ class _CompanionShellState extends State<CompanionShell>
                       ),
                     ],
                     const SizedBox(height: 16),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: isDl ? Colors.orange : _accent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 13),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                      ),
-                      onPressed: () {
-                        if (isDl) {
-                          _hfHttpClient?.close(force: true);
-                          setState(() {
-                            _hfDownloadingKey = null;
-                            _hfPausedKey = key;
-                          });
-                          setDlg(() {});
-                        } else {
-                          _startHfDownload(repoId, rfilename, dlDir, () {
-                            if (ctx.mounted) setDlg(() {});
-                          });
-                        }
-                      },
-                      icon: Icon(isDl ? Icons.pause_rounded : Icons.download_rounded, size: 18),
-                      label: Text(
-                        isDl ? 'Pause' : (isPaused ? 'Resume Download' : 'Download'),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: isDl ? Colors.orange : _accent,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                            ),
+                            onPressed: () {
+                              if (isDl) {
+                                _hfHttpClient?.close(force: true);
+                                setState(() {
+                                  _hfDownloadingKey = null;
+                                  _hfPausedKey = key;
+                                });
+                                setDlg(() {});
+                              } else {
+                                _startHfDownload(repoId, rfilename, dlDir, () {
+                                  if (ctx.mounted) setDlg(() {});
+                                });
+                              }
+                            },
+                            icon: Icon(isDl ? Icons.pause_rounded : Icons.download_rounded, size: 18),
+                            label: Text(
+                              isDl ? 'Pause' : (isPaused ? 'Resume Download' : 'Download'),
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ),
+                        if (isDl || isPaused || _hfDownloadedBytes > 0) ...[
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.redAccent,
+                              side: const BorderSide(color: Colors.redAccent),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                            ),
+                            onPressed: () async {
+                              _hfHttpClient?.close(force: true);
+                              final name = rfilename.split('/').last;
+                              final part = File('$dlDir${Platform.pathSeparator}$name.part');
+                              final fin = File('$dlDir${Platform.pathSeparator}$name');
+                              if (await part.exists()) await part.delete();
+                              if (await fin.exists()) await fin.delete();
+                              freeBytes = await _getFreeDiskBytes(dlDir);
+                              setState(() {
+                                _hfDownloadingKey = null;
+                                _hfPausedKey = null;
+                                _hfDownloadedBytes = 0;
+                                _hfTotalBytes = null;
+                              });
+                              setDlg(() {});
+                              _toast('Cancelled & deleted partial download');
+                            },
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                            label: const Text('Cancel & Delete', style: TextStyle(fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),

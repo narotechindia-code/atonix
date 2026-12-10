@@ -353,14 +353,22 @@ window.openHfViewMore = async (ri, fi) => {
         <div style="font-size:11.5px;color:var(--ink-muted);">Location: Browser Downloads Folder</div>
       </div>
       ${(isDl || isPaused) ? `<div style="font-size:12px;font-weight:600;">${isPaused ? 'Paused' : 'Downloading'} · ${dlPct}% (${fmtBytes(hfDlState.downloaded)})</div>` : ''}
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="theme-row" style="justify-content:center;" onclick="document.getElementById('hfViewMoreModal').classList.add('hidden')">Close</button>
         <button class="btn-primary" style="flex:2;" onclick="toggleWebHfDownload('${repo.id}', '${file.rfilename}', ${reqBytes})">${isDl ? 'Pause' : isPaused ? 'Resume Download' : 'Download'}</button>
+        ${(isDl || isPaused || hfDlState.downloaded > 0) ? `<button class="theme-row" style="justify-content:center;color:#ef4444;border-color:#ef4444;" onclick="cancelWebHfDownload()">Cancel &amp; Delete</button>` : ''}
       </div>
     </div>`;
   };
   paintModal();
   window._repaintHfModal = paintModal;
+};
+
+window.cancelWebHfDownload = () => {
+  hfDlCtrl?.abort();
+  hfDlState = { key: null, paused: false, downloaded: 0, total: 0 };
+  window._repaintHfModal?.();
+  toast('Download cancelled & cleared');
 };
 
 window.toggleWebHfDownload = async (repoId, rfilename, size) => {
