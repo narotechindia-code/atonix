@@ -488,6 +488,51 @@ pub async fn send_chat_message(
     }
 
     let active_model_name = bstate_llama.active_model_name.clone().unwrap_or_else(|| "local-model".into());
+
+    // Standalone Txt-to-Image model loaded directly: generate image via stable-diffusion.cpp
+    if bstate_llama.active_model_kind.as_deref() == Some("txt_to_image") {
+        let model_id = bstate_llama.active_model_id.clone().unwrap_or_default();
+        let img_model = db
+            .get_model(&model_id)
+            .ok()
+            .flatten()
+            .ok_or_else(|| "Active image model profile not found".to_string())?;
+        let out_dir = app
+            .path()
+            .app_data_dir()
+            .unwrap_or_else(|_| std::env::temp_dir())
+            .join("generated_images");
+        emit_stream(
+            app,
+            ChatStreamEvent {
+                conversation_id: conversation_id.clone(),
+                message_id: asst_msg_id.clone(),
+                status: "thinking".into(),
+                delta: String::new(),
+                thinking_summary: Some(format!("Generating image with {}...", img_model.display_name)),
+                done: false,
+                input_tokens: 0,
+                output_tokens: 0,
+                tokens_per_sec: None,
+                latency_ms: started.elapsed().as_millis() as u64,
+                error: None,
+            },
+        );
+        let img_settings = db.get_settings().unwrap_or_default();
+        let gen_res = llama
+            .generate_image(&img_model, user_text.trim(), &img_settings, &out_dir)
+            .await
+            .map(|(_path, b64)| {
+                (
+                    format!("![Generated Image](data:image/png;base64,{b64})"),
+                    Some(format!("Generated with {}", img_model.display_name)),
+                    0u64,
+                    0u64,
+                )
+            });
+        cancel_map.clear(&conversation_id);
+        return finalize_non_stream_result(app, db, &conversation_id, &asst_msg_id, started, gen_res);
+    }
     let supports_thinking = model_supports_native_thinking(&active_model_name);
     let thinking_note = match thinking_level.as_str() {
         "off" => None,
@@ -591,6 +636,16 @@ pub async fn send_chat_message(
     sys_prompt.push_str(&work_context);
     sys_prompt.push_str(&terminal_hint);
     sys_prompt.push_str(&browser_context);
+    if bstate_llama.active_paired_model_kind.as_deref() == Some("txt_to_image") {
+        let paired_name = bstate_llama.active_paired_model_name.clone().unwrap_or_else(|| "Image Generator".into());
+        sys_prompt.push_str(&format!(
+            "\n[Image Generation Tool Active: {}]\n\
+             You HAVE real local image generation capability. Whenever the user asks you to generate, draw, create, paint, or render an image, output ONLY:\n\
+             [GENERATE_IMAGE: <detailed English prompt describing the image>]\n\
+             Do NOT claim you cannot generate images.\n",
+            paired_name
+        ));
+    }
     oai_messages.push(serde_json::json!({ "role": "system", "content": sys_prompt }));
 
     for m in history {
@@ -813,6 +868,45 @@ pub async fn send_chat_message(
 
     // Post-process Work Mode file edit proposals, Admin actions, Terminal requests & Ask forms if present
     if !stopped {
+        // Intercept [GENERATE_IMAGE: ...] if paired Txt-to-Image model is active
+        if bstate_llama.active_paired_model_kind.as_deref() == Some("txt_to_image") {
+            if let Some(start_idx) = full_content.find("[GENERATE_IMAGE:") {
+                if let Some(rel_end) = full_content[start_idx..].find(']') {
+                    let end_idx = start_idx + rel_end;
+                    let img_prompt = full_content[start_idx + "[GENERATE_IMAGE:".len()..end_idx].trim().to_string();
+                    if let Some(ref paired_id) = bstate_llama.active_paired_model_id {
+                        if let Ok(Some(paired_model)) = db.get_model(paired_id) {
+                            let out_dir = app
+                                .path()
+                                .app_data_dir()
+                                .unwrap_or_else(|_| std::env::temp_dir())
+                                .join("generated_images");
+                            emit_stream(
+                                app,
+                                ChatStreamEvent {
+                                    conversation_id: conversation_id.clone(),
+                                    message_id: asst_msg_id.clone(),
+                                    status: "thinking".into(),
+                                    delta: String::new(),
+                                    thinking_summary: Some(format!("Generating image with {}...", paired_model.display_name)),
+                                    done: false,
+                                    input_tokens: in_tokens,
+                                    output_tokens: out_tokens,
+                                    tokens_per_sec: None,
+                                    latency_ms: started.elapsed().as_millis() as u64,
+                                    error: None,
+                                },
+                            );
+                            let replacement = match llama.generate_image(&paired_model, &img_prompt, &settings, &out_dir).await {
+                                Ok((_p, b64)) => format!("![Generated Image](data:image/png;base64,{b64})"),
+                                Err(e) => format!("⚠️ {e}"),
+                            };
+                            full_content.replace_range(start_idx..=end_idx, &replacement);
+                        }
+                    }
+                }
+            }
+        }
         if let Some(ref proj) = active_project {
             apply_work_edit_tags(app, db, proj, &conversation_id, &full_content);
         }

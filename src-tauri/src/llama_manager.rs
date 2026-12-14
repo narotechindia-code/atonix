@@ -161,6 +161,218 @@ impl LlamaManager {
         None
     }
 
+    pub fn detect_sd_binary(&self, custom_path: &str) -> Option<PathBuf> {
+        let names = if cfg!(windows) {
+            vec!["sd-cli.exe", "sd.exe"]
+        } else {
+            vec!["sd-cli", "sd"]
+        };
+
+        if !custom_path.trim().is_empty() {
+            let p = PathBuf::from(custom_path.trim());
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+
+        let mut search_dirs: Vec<PathBuf> = Vec::new();
+        if let Ok(exe_path) = std::env::current_exe() {
+            if let Some(exe_dir) = exe_path.parent() {
+                search_dirs.push(exe_dir.join("resources").join("sd"));
+                search_dirs.push(exe_dir.join("sd"));
+                search_dirs.push(exe_dir.to_path_buf());
+                if let Some(parent) = exe_dir.parent() {
+                    search_dirs.push(parent.join("resources").join("sd"));
+                }
+            }
+        }
+        if let Ok(cwd) = std::env::current_dir() {
+            search_dirs.push(cwd.join("resources").join("sd"));
+            search_dirs.push(cwd.join("src-tauri").join("resources").join("sd"));
+        }
+
+        for dir in search_dirs {
+            for n in &names {
+                let candidate = dir.join(n);
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
+        None
+    }
+
+    fn find_sd_support_file(dirs: &[&Path], configured: &str, patterns: &[&str]) -> Option<PathBuf> {
+        if !configured.trim().is_empty() {
+            let p = PathBuf::from(configured.trim());
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+        for dir in dirs {
+            if let Ok(entries) = std::fs::read_dir(dir) {
+                for entry in entries.flatten() {
+                    let p = entry.path();
+                    if !p.is_file() {
+                        continue;
+                    }
+                    let name = p
+                        .file_name()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("")
+                        .to_lowercase();
+                    if patterns.iter().any(|pat| name.contains(pat)) {
+                        return Some(p);
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    pub async fn generate_image(
+        &self,
+        model: &ModelProfile,
+        prompt: &str,
+        settings: &AppSettings,
+        out_dir: &Path,
+    ) -> Result<(PathBuf, String), String> {
+        let sd_bin = self
+            .detect_sd_binary(&settings.sd_executable_path)
+            .ok_or_else(|| {
+                "stable-diffusion.cpp (sd-cli.exe) not found. Configure path in Settings -> Runtime."
+                    .to_string()
+            })?;
+        let model_path = Path::new(&model.file_path);
+        if !model_path.is_file() {
+            return Err(format!("Image model file not found: {}", model.file_path));
+        }
+
+        let _ = std::fs::create_dir_all(out_dir);
+        let ts = chrono::Utc::now().timestamp_millis();
+        let out_file = out_dir.join(format!("atonix_img_{ts}.png"));
+
+        let lower_name = format!(
+            "{} {} {}",
+            model.file_name, model.display_name, model.architecture
+        )
+        .to_lowercase();
+        let is_flux = lower_name.contains("flux");
+        let is_schnell = lower_name.contains("schnell");
+
+        let mut search_dirs: Vec<&Path> = Vec::new();
+        if let Some(p) = model_path.parent() {
+            search_dirs.push(p);
+        }
+        let default_dir_path = PathBuf::from(settings.default_model_dir.trim());
+        if !settings.default_model_dir.trim().is_empty() && default_dir_path.is_dir() {
+            search_dirs.push(default_dir_path.as_path());
+        }
+
+        let mut cmd = tokio::process::Command::new(&sd_bin);
+        if let Some(parent) = sd_bin.parent() {
+            cmd.current_dir(parent);
+        }
+        #[cfg(windows)]
+        cmd.creation_flags(CREATE_NO_WINDOW);
+
+        if is_flux {
+            let vae = Self::find_sd_support_file(
+                &search_dirs,
+                &settings.sd_vae_path,
+                &["ae.safetensors", "flux_vae", "flux-vae", "vae"],
+            );
+            let clip_l = Self::find_sd_support_file(
+                &search_dirs,
+                &settings.sd_clip_l_path,
+                &["clip_l", "clip-l"],
+            );
+            let t5xxl = Self::find_sd_support_file(
+                &search_dirs,
+                &settings.sd_t5xxl_path,
+                &["t5xxl", "t5-xxl"],
+            );
+
+            let mut missing = Vec::new();
+            if vae.is_none() {
+                missing.push("FLUX VAE (ae.safetensors)");
+            }
+            if clip_l.is_none() {
+                missing.push("CLIP-L (clip_l.safetensors)");
+            }
+            if t5xxl.is_none() {
+                missing.push("T5-XXL (t5xxl_fp8_e4m3fn.safetensors or t5xxl_q4_k.gguf)");
+            }
+            if !missing.is_empty() {
+                return Err(format!(
+                    "FLUX requires 3 support files not found in model folder or Settings -> Runtime: {}. Place them in the same folder as your FLUX .gguf or select them in Settings -> Runtime.",
+                    missing.join(", ")
+                ));
+            }
+
+            cmd.arg("--diffusion-model")
+                .arg(&model.file_path)
+                .arg("--vae")
+                .arg(vae.unwrap())
+                .arg("--clip_l")
+                .arg(clip_l.unwrap())
+                .arg("--t5xxl")
+                .arg(t5xxl.unwrap())
+                .arg("--cfg-scale")
+                .arg("1.0")
+                .arg("--steps")
+                .arg(if is_schnell { "4" } else { "20" });
+        } else {
+            cmd.arg("-m")
+                .arg(&model.file_path)
+                .arg("--cfg-scale")
+                .arg("7.0")
+                .arg("--steps")
+                .arg("20");
+            if let Some(vae) = Self::find_sd_support_file(
+                &search_dirs,
+                &settings.sd_vae_path,
+                &["sdxl_vae", "vae"],
+            ) {
+                cmd.arg("--vae").arg(vae);
+            }
+        }
+
+        cmd.arg("--offload-to-cpu")
+            .arg("--vae-tiling")
+            .arg("-W")
+            .arg("1024")
+            .arg("-H")
+            .arg("1024")
+            .arg("-p")
+            .arg(prompt)
+            .arg("-o")
+            .arg(&out_file);
+
+        self.push_log(format!("[SD] Generating image with {}...", model.display_name));
+        let output = cmd
+            .output()
+            .await
+            .map_err(|e| format!("Failed to run sd-cli: {e}"))?;
+
+        if !output.status.success() {
+            let err_txt = String::from_utf8_lossy(&output.stderr);
+            let out_txt = String::from_utf8_lossy(&output.stdout);
+            let tail = if !err_txt.trim().is_empty() {
+                err_txt.lines().rev().take(6).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join(" | ")
+            } else {
+                out_txt.lines().rev().take(6).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join(" | ")
+            };
+            return Err(format!("Image generation failed: {tail}"));
+        }
+
+        let bytes = std::fs::read(&out_file)
+            .map_err(|e| format!("Generated image file missing: {e}"))?;
+        use base64::Engine as _;
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        Ok((out_file, b64))
+    }
+
     pub fn stop_model(&self) -> Result<BackendState, String> {
         {
             let mut proc_guard = self.process.lock().map_err(|e| e.to_string())?;
@@ -176,6 +388,10 @@ impl LlamaManager {
             st.status = BackendStatusState::Stopped;
             st.active_model_id = None;
             st.active_model_name = None;
+            st.active_model_kind = None;
+            st.active_paired_model_id = None;
+            st.active_paired_model_name = None;
+            st.active_paired_model_kind = None;
             st.load_progress = 0;
             st.load_message = "Stopped".to_string();
             st.last_error = None;
@@ -205,6 +421,33 @@ impl LlamaManager {
         if !model_path.is_file() {
             return Err(format!("Model file not found: {}", model.file_path));
         }
+        // Standalone Txt-to-Image model: run via stable-diffusion.cpp, never llama-server
+        if model.model_kind == "txt_to_image" {
+            let _sd_bin = self
+                .detect_sd_binary(&settings.sd_executable_path)
+                .ok_or_else(|| {
+                    "stable-diffusion.cpp (sd-cli.exe) not found. Configure path in Settings -> Runtime."
+                        .to_string()
+                })?;
+            self.stop_model()?;
+            {
+                let mut st = self.state.lock().map_err(|e| e.to_string())?;
+                st.status = BackendStatusState::Running;
+                st.active_model_id = Some(model.id.clone());
+                st.active_model_name = Some(model.display_name.clone());
+                st.active_model_kind = Some("txt_to_image".to_string());
+                st.active_paired_model_id = None;
+                st.active_paired_model_name = None;
+                st.active_paired_model_kind = None;
+                st.load_progress = 100;
+                st.load_message = "Ready (stable-diffusion.cpp Vulkan)".to_string();
+                st.last_error = None;
+            }
+            self.push_log(format!("[SD] Image generator ready: {}", model.display_name));
+            self.emit_state();
+            return Ok(self.get_state());
+        }
+
         let binary = self
             .detect_binary(&settings.llama_executable_path)
             .ok_or_else(|| "llama-server.exe not found. Configure path in Settings -> Runtime.".to_string())?;
@@ -230,7 +473,10 @@ impl LlamaManager {
             st.status = BackendStatusState::Loading;
             st.active_model_id = Some(model.id.clone());
             st.active_model_name = Some(model.display_name.clone());
+            st.active_model_kind = Some(model.model_kind.clone());
+            st.active_paired_model_id = paired_model.map(|p| p.id.clone());
             st.active_paired_model_name = paired_model.map(|p| p.display_name.clone());
+            st.active_paired_model_kind = paired_model.map(|p| p.model_kind.clone());
             st.llama_port = llama_port;
             st.load_progress = 15;
             st.load_message = "Starting llama-server...".to_string();

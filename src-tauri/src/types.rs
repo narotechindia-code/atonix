@@ -73,7 +73,13 @@ pub struct BackendState {
     pub active_model_id: Option<String>,
     pub active_model_name: Option<String>,
     #[serde(default)]
+    pub active_model_kind: Option<String>,
+    #[serde(default)]
+    pub active_paired_model_id: Option<String>,
+    #[serde(default)]
     pub active_paired_model_name: Option<String>,
+    #[serde(default)]
+    pub active_paired_model_kind: Option<String>,
     pub llama_port: u16,
     pub load_progress: u8,
     pub load_message: String,
@@ -95,7 +101,10 @@ impl Default for BackendState {
             status: BackendStatusState::Stopped,
             active_model_id: None,
             active_model_name: None,
+            active_model_kind: None,
+            active_paired_model_id: None,
             active_paired_model_name: None,
+            active_paired_model_kind: None,
             llama_port: 8081,
             load_progress: 0,
             load_message: "Idle".to_string(),
@@ -340,6 +349,14 @@ pub struct AppSettings {
     pub default_system_prompt: String,
     pub default_max_tokens: u32,
     pub llama_executable_path: String,
+    #[serde(default)]
+    pub sd_executable_path: String,
+    #[serde(default)]
+    pub sd_vae_path: String,
+    #[serde(default)]
+    pub sd_clip_l_path: String,
+    #[serde(default)]
+    pub sd_t5xxl_path: String,
     pub extra_backend_args: String,
     pub api_host: String,
     pub api_port: u16,
@@ -404,6 +421,10 @@ impl Default for AppSettings {
             default_system_prompt: "You are a helpful, concise local AI assistant.".to_string(),
             default_max_tokens: 2048,
             llama_executable_path: String::new(),
+            sd_executable_path: String::new(),
+            sd_vae_path: String::new(),
+            sd_clip_l_path: String::new(),
+            sd_t5xxl_path: String::new(),
             extra_backend_args: String::new(),
             api_host: "127.0.0.1".to_string(),
             api_port: 8080,

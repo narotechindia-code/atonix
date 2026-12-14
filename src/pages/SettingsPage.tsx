@@ -699,6 +699,48 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
               </div>
 
+              <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 16, display: 'grid', gap: 12 }}>
+                <div>
+                  <h4 style={{ margin: 0, fontSize: 15 }}>Image Generation Runtime (stable-diffusion.cpp Vulkan)</h4>
+                  <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-secondary)' }}>
+                    Used for Txt-to-Image models (FLUX / SDXL / SD). FLUX GGUFs auto-detect ae.safetensors, clip_l, and t5xxl in the model folder if left blank.
+                  </p>
+                </div>
+                {(
+                  [
+                    { key: 'sdExecutablePath', label: 'sd-cli.exe Path (leave empty for bundled)', placeholder: 'Auto-detect bundled sd-cli.exe' },
+                    { key: 'sdVaePath', label: 'FLUX / SD VAE Path (ae.safetensors)', placeholder: 'Auto-detect in model folder' },
+                    { key: 'sdClipLPath', label: 'FLUX CLIP-L Path (clip_l.safetensors)', placeholder: 'Auto-detect in model folder' },
+                    { key: 'sdT5xxlPath', label: 'FLUX T5-XXL Path (t5xxl_fp8 / t5xxl_q4_k.gguf)', placeholder: 'Auto-detect in model folder' },
+                  ] as const
+                ).map((field) => (
+                  <div key={field.key}>
+                    <label className="field-label">{field.label}</label>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <input
+                        className="input"
+                        value={(draft[field.key] as string) || ''}
+                        placeholder={field.placeholder}
+                        onChange={(e) => update(field.key, e.target.value)}
+                        onBlur={commitIfDirty}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={async () => {
+                          const picked = await open({ multiple: false });
+                          if (typeof picked === 'string') {
+                            void updateAndSave(field.key, picked);
+                          }
+                        }}
+                      >
+                        Browse
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
               <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <input type="checkbox" checked={draft.flashAttention} onChange={(e) => void updateAndSave('flashAttention', e.target.checked)} />
@@ -1019,7 +1061,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>
-                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v26.12.14.2'}
+                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v26.12.14.3'}
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                       {updateInfo

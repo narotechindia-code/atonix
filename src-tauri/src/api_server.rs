@@ -410,6 +410,55 @@ async fn proxy_llama_completion(
         Some(lines.join("\n"))
     };
 
+    // Standalone Txt-to-Image model active: generate image via stable-diffusion.cpp
+    if backend.active_model_kind.as_deref() == Some("txt_to_image") {
+        let model_id = backend.active_model_id.clone().unwrap_or_default();
+        let img_model = match state.db.get_model(&model_id) {
+            Ok(Some(m)) => m,
+            _ => {
+                return (
+                    StatusCode::NOT_FOUND,
+                    Json(json!({ "error": { "message": "Active image model not found", "type": "not_found" } })),
+                )
+                    .into_response();
+            }
+        };
+        let out_dir = std::env::temp_dir().join("atonix_generated_images");
+        return match state.llama.generate_image(&img_model, &prompt_text, &settings, &out_dir).await {
+            Ok((_path, b64)) => {
+                let md = format!("![Generated Image](data:image/png;base64,{b64})");
+                let is_stream = body.get("stream").and_then(|v| v.as_bool()).unwrap_or(false);
+                if is_stream {
+                    let chunk = json!({
+                        "id": format!("chatcmpl-{}", uuid::Uuid::new_v4()),
+                        "object": "chat.completion.chunk",
+                        "model": img_model.display_name,
+                        "choices": [{ "index": 0, "delta": { "content": md }, "finish_reason": "stop" }]
+                    });
+                    let sse = format!("data: {}\n\ndata: [DONE]\n\n", chunk);
+                    axum::response::Response::builder()
+                        .status(StatusCode::OK)
+                        .header("Content-Type", "text/event-stream")
+                        .body(axum::body::Body::from(sse))
+                        .unwrap()
+                } else {
+                    Json(json!({
+                        "id": format!("chatcmpl-{}", uuid::Uuid::new_v4()),
+                        "object": "chat.completion",
+                        "model": img_model.display_name,
+                        "choices": [{ "index": 0, "message": { "role": "assistant", "content": md }, "finish_reason": "stop" }]
+                    }))
+                    .into_response()
+                }
+            }
+            Err(e) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": { "message": e, "type": "image_generation_error" } })),
+            )
+                .into_response(),
+        };
+    }
+
     // Check if request targets a Virtual Hub Model (e.g. "atonix/research-assistant")
     if !requested_model.is_empty() {
         if let Ok(Some(hub_profile)) = state.db.get_hub_by_model_id(&requested_model) {

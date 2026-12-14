@@ -33,7 +33,8 @@
       "icons/icon.png"
     ],
     "resources": [
-      "resources/llama/*"
+      "resources/llama/*",
+      "resources/sd/*"
     ],
     "windows": {
       "nsis": {

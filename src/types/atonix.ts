@@ -179,6 +179,10 @@ export interface AppSettings {
   defaultSystemPrompt: string;
   defaultMaxTokens: number;
   llamaExecutablePath: string;
+  sdExecutablePath?: string;
+  sdVaePath?: string;
+  sdClipLPath?: string;
+  sdT5xxlPath?: string;
   extraBackendArgs: string;
   apiHost: string;
   apiPort: number;

@@ -304,7 +304,7 @@ class _CompanionShellState extends State<CompanionShell>
   String _profStyle = 'Balanced & Clear';
   String? _googleBlockedMsg;
 
-  static const String _kAppVersion = '26.12.14.2';
+  static const String _kAppVersion = '26.12.14.3';
   bool _updateChecking = false;
   bool _updateDownloading = false;
   double? _updateProgress;
