@@ -197,6 +197,7 @@ impl LlamaManager {
     pub async fn start_model(
         &self,
         model: &ModelProfile,
+        paired_model: Option<&ModelProfile>,
         settings: &AppSettings,
     ) -> Result<BackendState, String> {
         // Validate model file and parameters before touching any running process
@@ -229,6 +230,7 @@ impl LlamaManager {
             st.status = BackendStatusState::Loading;
             st.active_model_id = Some(model.id.clone());
             st.active_model_name = Some(model.display_name.clone());
+            st.active_paired_model_name = paired_model.map(|p| p.display_name.clone());
             st.llama_port = llama_port;
             st.load_progress = 15;
             st.load_message = "Starting llama-server...".to_string();
@@ -278,6 +280,24 @@ impl LlamaManager {
         if !settings.kv_cache_type.is_empty() && settings.kv_cache_type != "f16" {
             cmd.arg("-ctk").arg(&settings.kv_cache_type);
             cmd.arg("-ctv").arg(&settings.kv_cache_type);
+        }
+        if settings.vram_fit_mode {
+            cmd.arg("--fit").arg("on");
+        }
+        if settings.kv_unified {
+            cmd.arg("--kv-unified");
+        }
+        if !settings.kv_offload_to_gpu {
+            cmd.arg("--no-kv-offload");
+        }
+        if let Some(paired) = paired_model {
+            let p_path = Path::new(&paired.file_path);
+            if p_path.is_file() && (paired.model_kind == "img_to_text" || paired.file_name.to_lowercase().contains("mmproj")) {
+                cmd.arg("--mmproj").arg(&paired.file_path);
+                if !settings.mmproj_offload_to_gpu {
+                    cmd.arg("--no-mmproj-offload");
+                }
+            }
         }
 
         // Safely parse extra args without invoking a shell

@@ -267,7 +267,8 @@ async fn handle_health(State(state): State<ApiProxyState>) -> impl IntoResponse 
     Json(json!({
         "status": "ok",
         "backend_status": backend.status,
-        "active_model": backend.active_model_name
+        "active_model": backend.active_model_name,
+        "active_paired_model": backend.active_paired_model_name
     }))
 }
 
@@ -302,6 +303,9 @@ async fn handle_models(
                 "object": "model",
                 "owned_by": "atonix-local",
                 "type": "gguf",
+                "model_kind": m.model_kind,
+                "paired_image_model_id": m.paired_image_model_id,
+                "supports_vision": m.model_kind == "img_to_text" || m.paired_image_model_id.is_some() || m.architecture.to_lowercase().contains("vl") || m.architecture.to_lowercase().contains("gemma4"),
                 "active": backend.active_model_id.as_deref() == Some(m.id.as_str()),
                 "quantization": m.quantization,
                 "architecture": m.architecture,

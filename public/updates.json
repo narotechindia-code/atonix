@@ -1,35 +1,35 @@
 {
-  "version": "1.0.3",
-  "tag": "v1.0.3",
-  "releaseDate": "2026-12-10T16:30:00Z",
-  "notes": "- Filtered Hugging Face downloads strictly to system-compatible single-file GGUFs based on live RAM/VRAM (excluding obsolete Q4_0_4_x, split shards, mmproj/imatrix, and oversized models)\n- Added Downloaded & Imported status and one-click Load Model button in the Hugging Face details modal\n- Surfaced root-cause llama-server stderr errors on model load failure and stripped Windows UNC path prefixes\n- Added automatic API server port fallback (8080-8090) when port 8080 is already in use\n- Added GitHub & Releases links to atonix.narotech.in header and fixed /web/ CSS deployment",
+  "version": "26.12.14.1",
+  "tag": "26.12.14.1",
+  "releaseDate": "2026-12-14T20:30:00Z",
+  "notes": "- Added Vision (Img to Text) & Image Generator (Txt to Image) model categories with paired --mmproj auto-loading dropdown and mobile/PC capability sync\n- Added Offload & KV Cache settings tab with horizontal sliders and custom numeric inputs (GPU layers, RAM offload limit, KV cache precision, context, batch, parallel slots, mmproj offload)\n- Optimized default VRAM usage with q8_0 KV cache quantization, --fit on, --kv-unified, and flash attention\n- Strengthened Uncensor local mode override and removed status hint text inside chat input box\n- Added floating scroll-to-bottom button and open-chat-at-bottom default on ATONIX Mobile and ATONIX PC\n- Added image and video attachment support in ATONIX Host chat",
   "platforms": {
     "windows-host": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.3/ATONIX-Host-Setup-x64.exe",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/26.12.14.1/ATONIX-Host-Setup-x64.exe",
       "fileName": "ATONIX-Host-Setup-x64.exe"
     },
     "windows-pc": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.3/ATONIX-PC-win64.zip",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/26.12.14.1/ATONIX-PC-win64.zip",
       "fileName": "ATONIX-PC-win64.zip"
     },
     "android": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.3/ATONIX-Mobile.apk",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/26.12.14.1/ATONIX-Mobile.apk",
       "fileName": "ATONIX-Mobile.apk"
     },
     "macos-arm64": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.3/ATONIX-Mac-aarch64.dmg",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/26.12.14.1/ATONIX-Mac-aarch64.dmg",
       "fileName": "ATONIX-Mac-aarch64.dmg"
     },
     "linux-x64": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.3/ATONIX-X1-amd64.AppImage",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/26.12.14.1/ATONIX-X1-amd64.AppImage",
       "fileName": "ATONIX-X1-amd64.AppImage"
     },
     "linux-deb": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.3/ATONIX-X1-amd64.deb",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/26.12.14.1/ATONIX-X1-amd64.deb",
       "fileName": "ATONIX-X1-amd64.deb"
     },
     "cli": {
-      "url": "https://github.com/narotechindia-code/atonix/releases/download/v1.0.3/ATONIX-CLI-win64.zip",
+      "url": "https://github.com/narotechindia-code/atonix/releases/download/26.12.14.1/ATONIX-CLI-win64.zip",
       "fileName": "ATONIX-CLI-win64.zip"
     }
   }

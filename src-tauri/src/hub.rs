@@ -165,7 +165,7 @@ pub async fn execute_hub(
         let base_model = db
             .get_model(&hub.base_model_id)?
             .ok_or_else(|| format!("Hub base model '{}' not found in library", hub.base_model_id))?;
-        backend = llama.start_model(&base_model, &settings).await?;
+        backend = llama.start_model(&base_model, None, &settings).await?;
     }
 
     let latest_user_prompt = user_messages

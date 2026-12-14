@@ -558,9 +558,9 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     try {
       const selected = await open({
         multiple: true,
-        title: imagesOnly ? 'Select Images' : 'Select Files',
+        title: imagesOnly ? 'Select Images or Videos' : 'Select Files',
         filters: imagesOnly
-          ? [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }]
+          ? [{ name: 'Images & Videos', extensions: ['png', 'jpg', 'jpeg', 'webp', 'mp4', 'webm', 'mov'] }]
           : [
               {
                 name: 'Documents & Code',

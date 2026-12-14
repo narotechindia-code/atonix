@@ -22,6 +22,8 @@ export interface ModelProfile {
   defaultTopP: number;
   defaultMaxTokens: number;
   isDefault: boolean;
+  modelKind?: 'text_to_text' | 'img_to_text' | 'txt_to_image' | string;
+  pairedImageModelId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,6 +34,7 @@ export interface BackendState {
   status: BackendStatusState;
   activeModelId: string | null;
   activeModelName: string | null;
+  activePairedModelName?: string | null;
   llamaPort: number;
   loadProgress: number;
   loadMessage: string;
@@ -190,6 +193,11 @@ export interface AppSettings {
   ubatchSize: number;
   parallelSlots: number;
   kvCacheType: string;
+  kvOffloadToGpu?: boolean;
+  kvUnified?: boolean;
+  vramFitMode?: boolean;
+  mmprojOffloadToGpu?: boolean;
+  ramOffloadLimitMb?: number;
   maxInputTokensLimit: number;
   maxOutputTokensLimit: number;
   dailyTokenLimit: number;

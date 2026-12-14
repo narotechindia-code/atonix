@@ -16,6 +16,7 @@ export const EditModelPage: React.FC<EditModelPageProps> = ({ model, onBack, onS
   const [displayName, setDisplayName] = useState(model.displayName);
   const [description, setDescription] = useState(model.description);
   const [category, setCategory] = useState(model.category || 'General');
+  const [modelKind, setModelKind] = useState(model.modelKind || 'text_to_text');
   const [tags, setTags] = useState<string[]>(model.tags);
   const [newTag, setNewTag] = useState('');
   const [logoPath, setLogoPath] = useState<string | null>(model.logoPath);
@@ -69,6 +70,7 @@ export const EditModelPage: React.FC<EditModelPageProps> = ({ model, onBack, onS
         defaultTemperature: Number(defaultTemperature),
         defaultTopP: Number(defaultTopP),
         defaultMaxTokens: Number(defaultMaxTokens),
+        modelKind,
       });
     } finally {
       setSaving(false);
@@ -164,6 +166,14 @@ export const EditModelPage: React.FC<EditModelPageProps> = ({ model, onBack, onS
             </div>
 
             <div className="responsive-grid-2">
+              <div>
+                <label className="field-label">Model Type</label>
+                <select className="select" value={modelKind} onChange={(e) => setModelKind(e.target.value)}>
+                  <option value="text_to_text">Text to Text</option>
+                  <option value="img_to_text">Img to Text (Vision / mmproj)</option>
+                  <option value="txt_to_image">Txt to Image (Image Generator)</option>
+                </select>
+              </div>
               <div>
                 <label className="field-label">Category</label>
                 <select className="select" value={category} onChange={(e) => setCategory(e.target.value)}>

@@ -71,6 +71,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
   const [sortBy, setSortBy] = useState<'name' | 'size' | 'date' | 'arch'>('date');
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All');
+  const [kindFilter, setKindFilter] = useState<'all' | 'text_to_text' | 'img_to_text' | 'txt_to_image'>('all');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dragActive, setDragActive] = useState(false);
@@ -226,9 +227,22 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
     return Array.from(set);
   }, [models]);
 
+  const imageCapableModels = useMemo(
+    () =>
+      models.filter(
+        (m) =>
+          m.modelKind === 'img_to_text' ||
+          m.modelKind === 'txt_to_image' ||
+          m.fileName.toLowerCase().includes('mmproj'),
+      ),
+    [models],
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = models.filter((m) => {
+      const mk = m.modelKind || 'text_to_text';
+      if (kindFilter !== 'all' && mk !== kindFilter) return false;
       if (categoryFilter !== 'All' && m.category !== categoryFilter) return false;
       if (!q) return true;
       return (
@@ -246,7 +260,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
       if (sortBy === 'arch') return a.architecture.localeCompare(b.architecture);
       return b.createdAt.localeCompare(a.createdAt);
     });
-  }, [models, search, categoryFilter, sortBy]);
+  }, [models, search, categoryFilter, kindFilter, sortBy]);
 
   const handleBrowseFile = async () => {
     const selected = await open({
@@ -359,6 +373,36 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
               Drop .gguf model files here to import
             </div>
           )}
+
+          {/* Model Type Sections: Text to Text | Img to Text | Txt to Image */}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+            {(
+              [
+                { id: 'all', label: `All (${models.length})` },
+                {
+                  id: 'text_to_text',
+                  label: `Text to Text (${models.filter((m) => (m.modelKind || 'text_to_text') === 'text_to_text').length})`,
+                },
+                {
+                  id: 'img_to_text',
+                  label: `Img to Text (${models.filter((m) => m.modelKind === 'img_to_text').length})`,
+                },
+                {
+                  id: 'txt_to_image',
+                  label: `Txt to Image (${models.filter((m) => m.modelKind === 'txt_to_image').length})`,
+                },
+              ] as const
+            ).map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                className={kindFilter === sec.id ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+                onClick={() => setKindFilter(sec.id)}
+              >
+                {sec.label}
+              </button>
+            ))}
+          </div>
 
           <div style={{ display: 'flex', gap: 14, marginBottom: 22, flexWrap: 'wrap', alignItems: 'center' }}>
             <div style={{ position: 'relative', flex: '1 1 300px' }}>
@@ -513,7 +557,33 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'relative' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, position: 'relative', flexWrap: 'wrap' }}>
+                      {(m.modelKind || 'text_to_text') === 'text_to_text' && (
+                        <select
+                          className="select"
+                          style={{ width: 175, height: 32, fontSize: 12, padding: '2px 8px' }}
+                          title="Assign Img to Text / Txt to Image model to load alongside this text model"
+                          value={m.pairedImageModelId || ''}
+                          onChange={async (e) => {
+                            const val = e.target.value || null;
+                            try {
+                              await api.updateModelProfile({ id: m.id, pairedImageModelId: val });
+                              onNotify(val ? 'Paired image/vision model assigned (loads together)' : 'Cleared paired image model');
+                            } catch (err) {
+                              onNotify(String(err), 'error');
+                            }
+                          }}
+                        >
+                          <option value="">No Paired Img Model</option>
+                          {imageCapableModels
+                            .filter((im) => im.id !== m.id)
+                            .map((im) => (
+                              <option key={im.id} value={im.id}>
+                                + {im.displayName}
+                              </option>
+                            ))}
+                        </select>
+                      )}
                       {isRunning ? (
                         <button className="btn btn-soft-green btn-sm" onClick={onUnloadModel}>
                           <Square size={13} />

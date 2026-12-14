@@ -85,6 +85,15 @@ fn import_model_file(state: State<'_, AppState>, file_path: String) -> Result<Mo
     let now = Utc::now().to_rfc3339();
     let existing_count = state.db.list_models().map(|v| v.len()).unwrap_or(0);
 
+    let low_fn = file_name.to_lowercase();
+    let detected_kind = if low_fn.contains("mmproj") || low_fn.contains("vision") || low_fn.contains("-vl") || low_fn.contains("llava") || low_fn.contains("minicpm-v") {
+        "img_to_text".to_string()
+    } else if low_fn.contains("stable-diffusion") || low_fn.contains("sdxl") || low_fn.contains("flux") || low_fn.contains("txt2img") {
+        "txt_to_image".to_string()
+    } else {
+        "text_to_text".to_string()
+    };
+
     let profile = ModelProfile {
         id: Uuid::new_v4().to_string(),
         file_path: canon_str,
@@ -111,6 +120,8 @@ fn import_model_file(state: State<'_, AppState>, file_path: String) -> Result<Mo
         default_top_p: settings.default_top_p,
         default_max_tokens: settings.default_max_tokens,
         is_default: existing_count == 0,
+        model_kind: detected_kind,
+        paired_image_model_id: None,
         created_at: now.clone(),
         updated_at: now,
     };
@@ -186,8 +197,12 @@ async fn load_model(state: State<'_, AppState>, id: String) -> Result<BackendSta
         .db
         .get_model(&id)?
         .ok_or_else(|| "Model not found".to_string())?;
+    let paired = match model.paired_image_model_id.as_deref() {
+        Some(pid) if !pid.is_empty() => state.db.get_model(pid).ok().flatten(),
+        _ => None,
+    };
     let settings = state.db.get_settings()?;
-    state.llama.start_model(&model, &settings).await
+    state.llama.start_model(&model, paired.as_ref(), &settings).await
 }
 
 #[tauri::command]
@@ -203,8 +218,12 @@ async fn restart_backend(state: State<'_, AppState>) -> Result<BackendState, Str
             .db
             .get_model(&model_id)?
             .ok_or_else(|| "Previously active model not found".to_string())?;
+        let paired = match model.paired_image_model_id.as_deref() {
+            Some(pid) if !pid.is_empty() => state.db.get_model(pid).ok().flatten(),
+            _ => None,
+        };
         let settings = state.db.get_settings()?;
-        state.llama.start_model(&model, &settings).await
+        state.llama.start_model(&model, paired.as_ref(), &settings).await
     } else {
         state.llama.stop_model()
     }
@@ -554,6 +573,8 @@ async fn save_settings(
                             default_temperature: None,
                             default_top_p: None,
                             default_max_tokens: sync_max,
+                            model_kind: None,
+                            paired_image_model_id: None,
                         });
                         models_updated = true;
                     }
@@ -595,6 +616,10 @@ async fn save_settings(
                 || p.gpu_device_index != settings.gpu_device_index
                 || p.llama_executable_path != settings.llama_executable_path
                 || p.extra_backend_args != settings.extra_backend_args
+                || p.kv_offload_to_gpu != settings.kv_offload_to_gpu
+                || p.kv_unified != settings.kv_unified
+                || p.vram_fit_mode != settings.vram_fit_mode
+                || p.mmproj_offload_to_gpu != settings.mmproj_offload_to_gpu
         })
         .unwrap_or(false);
 
@@ -603,7 +628,11 @@ async fn save_settings(
         if bstate.status == BackendStatusState::Running {
             if let Some(ref mid) = bstate.active_model_id {
                 if let Ok(Some(model)) = state.db.get_model(mid) {
-                    let _ = state.llama.start_model(&model, &settings).await;
+                    let paired = match model.paired_image_model_id.as_deref() {
+                        Some(pid) if !pid.is_empty() => state.db.get_model(pid).ok().flatten(),
+                        _ => None,
+                    };
+                    let _ = state.llama.start_model(&model, paired.as_ref(), &settings).await;
                 }
             }
         }
@@ -1595,13 +1624,14 @@ async fn search_huggingface_models(
                         continue;
                     }
                     // Exclude obsolete ARM quantizations, split multi-file shards, and non-LLM auxiliary files
+                    let allow_mmproj = q.to_lowercase().contains("mmproj") || q.to_lowercase().contains("vision");
                     if low.contains("q4_0_4_4")
                         || low.contains("q4_0_4_8")
                         || low.contains("q4_0_8_8")
                         || low.contains("q4_0_128")
                         || low.contains("-0000")
                         || low.contains("-of-000")
-                        || low.contains("mmproj")
+                        || (!allow_mmproj && low.contains("mmproj"))
                         || low.contains("imatrix")
                     {
                         continue;
@@ -2012,9 +2042,11 @@ fn is_newer_version(latest: &str, current: &str) -> bool {
     false
 }
 
+const APP_DISPLAY_VERSION: &str = "26.12.14.1";
+
 #[tauri::command]
 async fn check_for_updates() -> Result<AppUpdateInfo, String> {
-    let current_version = env!("CARGO_PKG_VERSION").to_string();
+    let current_version = APP_DISPLAY_VERSION.to_string();
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(12))
         .user_agent("ATONIX-Updater/1.0")
@@ -2344,10 +2376,14 @@ pub fn run() {
                         .or_else(|| models.iter().find(|m| m.is_default))
                         .cloned()
                     {
+                        let paired = match def_model.paired_image_model_id.as_deref() {
+                            Some(pid) if !pid.is_empty() => db.get_model(pid).ok().flatten(),
+                            _ => None,
+                        };
                         let llama_boot = Arc::clone(&llama);
                         let s_boot = startup_settings.clone();
                         tauri::async_runtime::spawn(async move {
-                            let _ = llama_boot.start_model(&def_model, &s_boot).await;
+                            let _ = llama_boot.start_model(&def_model, paired.as_ref(), &s_boot).await;
                         });
                     }
                 }

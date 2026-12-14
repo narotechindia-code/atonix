@@ -24,8 +24,16 @@ pub struct ModelProfile {
     pub default_top_p: f32,
     pub default_max_tokens: u32,
     pub is_default: bool,
+    #[serde(default = "default_model_kind")]
+    pub model_kind: String,
+    #[serde(default)]
+    pub paired_image_model_id: Option<String>,
     pub created_at: String,
     pub updated_at: String,
+}
+
+fn default_model_kind() -> String {
+    "text_to_text".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -43,6 +51,10 @@ pub struct ModelProfileUpdate {
     pub default_temperature: Option<f32>,
     pub default_top_p: Option<f32>,
     pub default_max_tokens: Option<u32>,
+    #[serde(default)]
+    pub model_kind: Option<String>,
+    #[serde(default)]
+    pub paired_image_model_id: Option<Option<String>>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -60,6 +72,8 @@ pub struct BackendState {
     pub status: BackendStatusState,
     pub active_model_id: Option<String>,
     pub active_model_name: Option<String>,
+    #[serde(default)]
+    pub active_paired_model_name: Option<String>,
     pub llama_port: u16,
     pub load_progress: u8,
     pub load_message: String,
@@ -81,6 +95,7 @@ impl Default for BackendState {
             status: BackendStatusState::Stopped,
             active_model_id: None,
             active_model_name: None,
+            active_paired_model_name: None,
             llama_port: 8081,
             load_progress: 0,
             load_message: "Idle".to_string(),
@@ -341,6 +356,16 @@ pub struct AppSettings {
     pub ubatch_size: u32,
     pub parallel_slots: u32,
     pub kv_cache_type: String,
+    #[serde(default = "default_true")]
+    pub kv_offload_to_gpu: bool,
+    #[serde(default = "default_true")]
+    pub kv_unified: bool,
+    #[serde(default = "default_true")]
+    pub vram_fit_mode: bool,
+    #[serde(default = "default_true")]
+    pub mmproj_offload_to_gpu: bool,
+    #[serde(default)]
+    pub ram_offload_limit_mb: u32,
     pub max_input_tokens_limit: u32,
     pub max_output_tokens_limit: u32,
     pub daily_token_limit: u64,
@@ -390,7 +415,12 @@ impl Default for AppSettings {
             batch_size: 512,
             ubatch_size: 512,
             parallel_slots: 1,
-            kv_cache_type: "f16".to_string(),
+            kv_cache_type: "q8_0".to_string(),
+            kv_offload_to_gpu: true,
+            kv_unified: true,
+            vram_fit_mode: true,
+            mmproj_offload_to_gpu: true,
+            ram_offload_limit_mb: 0,
             max_input_tokens_limit: 0,
             max_output_tokens_limit: 0,
             daily_token_limit: 0,

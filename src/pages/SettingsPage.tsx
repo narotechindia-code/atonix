@@ -55,7 +55,7 @@ interface SettingsPageProps {
   onNotify: (msg: string, kind?: 'success' | 'error') => void;
 }
 
-type SettingsTab = 'general' | 'defaults' | 'runtime' | 'hardware' | 'appearance' | 'mcp' | 'advanced';
+type SettingsTab = 'general' | 'defaults' | 'offload' | 'runtime' | 'hardware' | 'appearance' | 'mcp' | 'advanced';
 
 export const SettingsPage: React.FC<SettingsPageProps> = ({
   settings,
@@ -190,6 +190,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   const subNav: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
     { id: 'general', label: 'General', icon: <SettingsIcon size={16} /> },
     { id: 'defaults', label: 'Model Defaults', icon: <Sliders size={16} /> },
+    { id: 'offload', label: 'Offload & KV Cache', icon: <Cpu size={16} /> },
     { id: 'runtime', label: 'Runtime', icon: <Server size={16} /> },
     { id: 'hardware', label: 'Hardware', icon: <Cpu size={16} /> },
     { id: 'appearance', label: 'Appearance', icon: <Palette size={16} /> },
@@ -423,6 +424,196 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div>
                 <label className="field-label">Default System Prompt</label>
                 <textarea className="textarea" rows={2} value={draft.defaultSystemPrompt} onChange={(e) => update('defaultSystemPrompt', e.target.value)} onBlur={commitIfDirty} />
+              </div>
+            </div>
+          )}
+
+          {tab === 'offload' && (
+            <div style={{ display: 'grid', gap: 18 }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 17 }}>Offload, RAM &amp; KV Cache</h3>
+                <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  Fine-tune CPU/GPU layer offload, system RAM mapping, and KV cache VRAM compression. Changes apply immediately on next load or reload.
+                </p>
+              </div>
+
+              {(
+                [
+                  {
+                    label: 'GPU Layers Offload (0 = CPU Only, 99 = Full GPU)',
+                    value: draft.defaultGpuLayers,
+                    min: 0,
+                    max: 99,
+                    step: 1,
+                    hint: `CPU Offload: ${Math.max(0, 99 - draft.defaultGpuLayers)} layers`,
+                    onChange: (v: number) => update('defaultGpuLayers', Math.max(0, Math.min(999, v))),
+                  },
+                  {
+                    label: 'CPU Threads',
+                    value: draft.defaultThreads,
+                    min: 1,
+                    max: 32,
+                    step: 1,
+                    hint: `${draft.defaultThreads} threads`,
+                    onChange: (v: number) => update('defaultThreads', Math.max(1, Math.min(128, v))),
+                  },
+                  {
+                    label: 'Context Window (Tokens)',
+                    value: draft.defaultContextWindow,
+                    min: 512,
+                    max: 65536,
+                    step: 512,
+                    hint: `${draft.defaultContextWindow} ctx`,
+                    onChange: (v: number) => update('defaultContextWindow', Math.max(256, Math.min(131072, v))),
+                  },
+                  {
+                    label: 'RAM Memory Offload Limit (MB, 0 = Auto)',
+                    value: draft.ramOffloadLimitMb ?? 0,
+                    min: 0,
+                    max: 65536,
+                    step: 512,
+                    hint: (draft.ramOffloadLimitMb ?? 0) === 0 ? 'Auto' : `${draft.ramOffloadLimitMb} MB`,
+                    onChange: (v: number) => update('ramOffloadLimitMb', Math.max(0, v)),
+                  },
+                  {
+                    label: 'Batch Size',
+                    value: draft.batchSize,
+                    min: 64,
+                    max: 4096,
+                    step: 64,
+                    hint: `${draft.batchSize}`,
+                    onChange: (v: number) => update('batchSize', Math.max(32, v)),
+                  },
+                  {
+                    label: 'Micro-Batch Size (ubatch)',
+                    value: draft.ubatchSize,
+                    min: 32,
+                    max: 2048,
+                    step: 32,
+                    hint: `${draft.ubatchSize}`,
+                    onChange: (v: number) => update('ubatchSize', Math.max(32, v)),
+                  },
+                  {
+                    label: 'Parallel Slots (Higher uses more KV Cache VRAM)',
+                    value: draft.parallelSlots,
+                    min: 1,
+                    max: 8,
+                    step: 1,
+                    hint: `${draft.parallelSlots} slot(s)`,
+                    onChange: (v: number) => update('parallelSlots', Math.max(1, Math.min(16, v))),
+                  },
+                ] as const
+              ).map((item) => (
+                <div
+                  key={item.label}
+                  style={{
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 12,
+                    padding: '12px 14px',
+                    display: 'grid',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <label className="field-label" style={{ margin: 0 }}>{item.label}</label>
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>{item.hint}</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <input
+                      type="range"
+                      min={item.min}
+                      max={item.max}
+                      step={item.step}
+                      value={Math.min(item.max, Math.max(item.min, item.value))}
+                      onChange={(e) => item.onChange(Number(e.target.value))}
+                      onMouseUp={commitIfDirty}
+                      onTouchEnd={commitIfDirty}
+                      style={{ flex: 1, accentColor: 'var(--accent)', cursor: 'pointer' }}
+                    />
+                    <input
+                      type="number"
+                      className="input"
+                      style={{ width: 96, textAlign: 'right' }}
+                      value={item.value}
+                      onChange={(e) => item.onChange(Number(e.target.value) || 0)}
+                      onBlur={commitIfDirty}
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <div className="responsive-grid-2">
+                <div>
+                  <label className="field-label">KV Cache Precision (q8_0 / q4_0 saves 50-75% VRAM)</label>
+                  <select
+                    className="select"
+                    value={draft.kvCacheType}
+                    onChange={(e) => void updateAndSave('kvCacheType', e.target.value)}
+                  >
+                    <option value="q8_0">q8_0 (Recommended — Low VRAM)</option>
+                    <option value="q4_0">q4_0 (Ultra Low VRAM)</option>
+                    <option value="f16">f16 (Full Precision — High VRAM)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.vramFitMode ?? true}
+                    onChange={(e) => void updateAndSave('vramFitMode', e.target.checked)}
+                  />
+                  Auto VRAM Fit (--fit on)
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.kvOffloadToGpu ?? true}
+                    onChange={(e) => void updateAndSave('kvOffloadToGpu', e.target.checked)}
+                  />
+                  Keep KV Cache on GPU (Off = RAM)
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.kvUnified ?? true}
+                    onChange={(e) => void updateAndSave('kvUnified', e.target.checked)}
+                  />
+                  Unified KV Cache (--kv-unified)
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.flashAttention}
+                    onChange={(e) => void updateAndSave('flashAttention', e.target.checked)}
+                  />
+                  Flash Attention (-fa on)
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.useMmap}
+                    onChange={(e) => void updateAndSave('useMmap', e.target.checked)}
+                  />
+                  Use Memory Mapping (mmap)
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.useMlock}
+                    onChange={(e) => void updateAndSave('useMlock', e.target.checked)}
+                  />
+                  Lock Model in RAM (mlock)
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={draft.mmprojOffloadToGpu ?? true}
+                    onChange={(e) => void updateAndSave('mmprojOffloadToGpu', e.target.checked)}
+                  />
+                  Offload Vision Projector (mmproj) to GPU
+                </label>
               </div>
             </div>
           )}
@@ -818,7 +1009,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>
-                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v1.0.3'}
+                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v26.12.14.1'}
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                       {updateInfo

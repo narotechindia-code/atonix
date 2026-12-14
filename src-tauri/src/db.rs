@@ -282,6 +282,8 @@ impl Database {
         let _ = conn.execute("ALTER TABLE devices ADD COLUMN ip_address TEXT NOT NULL DEFAULT ''", []);
         let _ = conn.execute("ALTER TABLE devices ADD COLUMN active_ai_model TEXT NOT NULL DEFAULT ''", []);
         let _ = conn.execute("ALTER TABLE devices ADD COLUMN first_connected TEXT", []);
+        let _ = conn.execute("ALTER TABLE models ADD COLUMN model_kind TEXT NOT NULL DEFAULT 'text_to_text'", []);
+        let _ = conn.execute("ALTER TABLE models ADD COLUMN paired_image_model_id TEXT", []);
         conn.execute_batch(
             "
             CREATE TABLE IF NOT EXISTS work_projects (
@@ -388,7 +390,8 @@ impl Database {
                 "SELECT id, file_path, file_name, file_hash, file_size_bytes, display_name, logo_path,
                         description, category, tags_json, architecture, quantization, parameter_label,
                         context_length, default_context_window, default_gpu_layers, default_threads,
-                        default_temperature, default_top_p, default_max_tokens, is_default, created_at, updated_at
+                        default_temperature, default_top_p, default_max_tokens, is_default, created_at, updated_at,
+                        model_kind, paired_image_model_id
                  FROM models ORDER BY is_default DESC, created_at DESC",
             )
             .map_err(|e| e.to_string())?;
@@ -421,6 +424,8 @@ impl Database {
                     is_default: r.get::<_, i64>(20)? != 0,
                     created_at: r.get(21)?,
                     updated_at: r.get(22)?,
+                    model_kind: r.get::<_, Option<String>>(23)?.unwrap_or_else(|| "text_to_text".to_string()),
+                    paired_image_model_id: r.get(24)?,
                 })
             })
             .map_err(|e| e.to_string())?;
@@ -454,8 +459,9 @@ impl Database {
                 id, file_path, file_name, file_hash, file_size_bytes, display_name, logo_path,
                 description, category, tags_json, architecture, quantization, parameter_label,
                 context_length, default_context_window, default_gpu_layers, default_threads,
-                default_temperature, default_top_p, default_max_tokens, is_default, created_at, updated_at
-             ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)",
+                default_temperature, default_top_p, default_max_tokens, is_default, created_at, updated_at,
+                model_kind, paired_image_model_id
+             ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25)",
             params![
                 m.id,
                 m.file_path,
@@ -480,6 +486,8 @@ impl Database {
                 if m.is_default { 1 } else { 0 },
                 m.created_at,
                 m.updated_at,
+                m.model_kind,
+                m.paired_image_model_id,
             ],
         )
         .map_err(|e| format!("Failed to save model: {e}"))?;
@@ -528,6 +536,12 @@ impl Database {
         if let Some(v) = upd.default_max_tokens {
             model.default_max_tokens = v.max(1);
         }
+        if let Some(v) = upd.model_kind {
+            model.model_kind = v;
+        }
+        if let Some(v) = upd.paired_image_model_id {
+            model.paired_image_model_id = v;
+        }
         model.updated_at = Utc::now().to_rfc3339();
 
         let conn = self.conn.lock().map_err(|e| e.to_string())?;
@@ -535,7 +549,7 @@ impl Database {
         conn.execute(
             "UPDATE models SET display_name=?1, logo_path=?2, description=?3, category=?4, tags_json=?5,
              default_context_window=?6, default_gpu_layers=?7, default_threads=?8, default_temperature=?9,
-             default_top_p=?10, default_max_tokens=?11, updated_at=?12 WHERE id=?13",
+             default_top_p=?10, default_max_tokens=?11, updated_at=?12, model_kind=?13, paired_image_model_id=?14 WHERE id=?15",
             params![
                 model.display_name,
                 model.logo_path,
@@ -549,6 +563,8 @@ impl Database {
                 model.default_top_p,
                 model.default_max_tokens as i64,
                 model.updated_at,
+                model.model_kind,
+                model.paired_image_model_id,
                 model.id,
             ],
         )
