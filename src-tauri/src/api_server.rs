@@ -146,6 +146,7 @@ impl ApiServerManager {
             .route("/chat/completions", post(handle_chat_completions))
             .route("/v1/completions", post(handle_completions))
             .route("/completions", post(handle_completions))
+            .layer(axum::extract::DefaultBodyLimit::max(64 * 1024 * 1024))
             .layer(cors)
             .with_state(proxy_state);
 

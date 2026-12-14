@@ -1,8 +1,56 @@
 import React, { useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Download, Share2 } from 'lucide-react';
 
 interface MarkdownViewProps {
   content: string;
+}
+
+function GeneratedImageCard({ src, alt }: { src: string; alt: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleDownload = () => {
+    const a = document.createElement('a');
+    a.href = src;
+    a.download = `atonix-image-${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
+  const handleShare = async () => {
+    try {
+      if (navigator.share) {
+        const res = await fetch(src);
+        const blob = await res.blob();
+        const file = new File([blob], `atonix-image-${Date.now()}.png`, { type: blob.type || 'image/png' });
+        await navigator.share({ title: alt || 'ATONIX Generated Image', files: [file] });
+        return;
+      }
+    } catch {
+      // Fallback to clipboard
+    }
+    try {
+      await navigator.clipboard.writeText(src);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      handleDownload();
+    }
+  };
+
+  return (
+    <div className="md-img-wrap">
+      <img src={src} alt={alt || 'Generated image'} className="md-img-render" />
+      <div className="md-img-actions">
+        <button type="button" className="btn btn-secondary btn-xs" onClick={handleDownload}>
+          <Download size={12} /> Download
+        </button>
+        <button type="button" className="btn btn-secondary btn-xs" onClick={() => void handleShare()}>
+          {copied ? <Check size={12} /> : <Share2 size={12} />} {copied ? 'Copied' : 'Share'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function CodeBlock({ lang, code }: { lang: string; code: string }) {
@@ -349,6 +397,13 @@ export const MarkdownView: React.FC<MarkdownViewProps> = ({ content }) => {
                 </table>
               </div>
             );
+            continue;
+          }
+
+          const imgMatch = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(trimmed);
+          if (imgMatch) {
+            nodes.push(<GeneratedImageCard key={`img-${li}`} alt={imgMatch[1]} src={imgMatch[2]} />);
+            li++;
             continue;
           }
 

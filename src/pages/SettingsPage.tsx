@@ -467,6 +467,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                     onChange: (v: number) => update('defaultContextWindow', Math.max(256, Math.min(131072, v))),
                   },
                   {
+                    label: 'Maximum VRAM Share (MB, 0 = Auto — overflow spills to System RAM)',
+                    value: draft.maxVramShareMb ?? 0,
+                    min: 0,
+                    max: 24576,
+                    step: 256,
+                    hint: (draft.maxVramShareMb ?? 0) === 0
+                      ? 'Auto (No Cap)'
+                      : `${((draft.maxVramShareMb ?? 0) / 1024).toFixed(1)} GB VRAM -> Overflow to System RAM`,
+                    onChange: (v: number) => update('maxVramShareMb', Math.max(0, v)),
+                  },
+                  {
                     label: 'RAM Memory Offload Limit (MB, 0 = Auto)',
                     value: draft.ramOffloadLimitMb ?? 0,
                     min: 0,
@@ -557,63 +568,62 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.vramFitMode ?? true}
-                    onChange={(e) => void updateAndSave('vramFitMode', e.target.checked)}
-                  />
-                  Auto VRAM Fit (--fit on)
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.kvOffloadToGpu ?? true}
-                    onChange={(e) => void updateAndSave('kvOffloadToGpu', e.target.checked)}
-                  />
-                  Keep KV Cache on GPU (Off = RAM)
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.kvUnified ?? true}
-                    onChange={(e) => void updateAndSave('kvUnified', e.target.checked)}
-                  />
-                  Unified KV Cache (--kv-unified)
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.flashAttention}
-                    onChange={(e) => void updateAndSave('flashAttention', e.target.checked)}
-                  />
-                  Flash Attention (-fa on)
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.useMmap}
-                    onChange={(e) => void updateAndSave('useMmap', e.target.checked)}
-                  />
-                  Use Memory Mapping (mmap)
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.useMlock}
-                    onChange={(e) => void updateAndSave('useMlock', e.target.checked)}
-                  />
-                  Lock Model in RAM (mlock)
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input
-                    type="checkbox"
-                    checked={draft.mmprojOffloadToGpu ?? true}
-                    onChange={(e) => void updateAndSave('mmprojOffloadToGpu', e.target.checked)}
-                  />
-                  Offload Vision Projector (mmproj) to GPU
-                </label>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+                {[
+                  {
+                    label: 'Auto VRAM Fit (--fit on)',
+                    checked: draft.vramFitMode ?? false,
+                    onToggle: () => void updateAndSave('vramFitMode', !(draft.vramFitMode ?? false)),
+                  },
+                  {
+                    label: 'Keep KV Cache on GPU (Off = RAM)',
+                    checked: draft.kvOffloadToGpu ?? true,
+                    onToggle: () => void updateAndSave('kvOffloadToGpu', !(draft.kvOffloadToGpu ?? true)),
+                  },
+                  {
+                    label: 'Unified KV Cache (--kv-unified)',
+                    checked: draft.kvUnified ?? true,
+                    onToggle: () => void updateAndSave('kvUnified', !(draft.kvUnified ?? true)),
+                  },
+                  {
+                    label: 'Flash Attention (-fa on)',
+                    checked: draft.flashAttention,
+                    onToggle: () => void updateAndSave('flashAttention', !draft.flashAttention),
+                  },
+                  {
+                    label: 'Use Memory Mapping (mmap)',
+                    checked: draft.useMmap,
+                    onToggle: () => void updateAndSave('useMmap', !draft.useMmap),
+                  },
+                  {
+                    label: 'Lock Model in RAM (mlock)',
+                    checked: draft.useMlock,
+                    onToggle: () => void updateAndSave('useMlock', !draft.useMlock),
+                  },
+                  {
+                    label: 'Offload Vision Projector (mmproj) to GPU',
+                    checked: draft.mmprojOffloadToGpu ?? true,
+                    onToggle: () => void updateAndSave('mmprojOffloadToGpu', !(draft.mmprojOffloadToGpu ?? true)),
+                  },
+                ].map((tog) => (
+                  <div
+                    key={tog.label}
+                    role="switch"
+                    aria-checked={tog.checked}
+                    tabIndex={0}
+                    className="atonix-toggle-row"
+                    onClick={tog.onToggle}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        tog.onToggle();
+                      }
+                    }}
+                  >
+                    <span style={{ fontSize: 13, fontWeight: 500 }}>{tog.label}</span>
+                    <div className={`atonix-toggle ${tog.checked ? 'on' : ''}`} />
+                  </div>
+                ))}
               </div>
             </div>
           )}
@@ -1009,7 +1019,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: 14 }}>
-                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v26.12.14.1'}
+                      ATONIX Desktop {updateInfo ? `v${updateInfo.currentVersion}` : 'v26.12.14.2'}
                     </div>
                     <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                       {updateInfo

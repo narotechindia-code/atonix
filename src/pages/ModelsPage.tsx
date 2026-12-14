@@ -33,6 +33,7 @@ import { InferenceConsole } from './InferenceConsole';
 interface ModelsPageProps {
   models: ModelProfile[];
   backend: BackendState;
+  onRefreshModels: () => Promise<void>;
   onImportFile: (path: string) => Promise<void>;
   onScanFolder: (dir: string) => Promise<void>;
   onLoadModel: (id: string) => Promise<void>;
@@ -55,6 +56,7 @@ function formatBytes(bytes: number): string {
 export const ModelsPage: React.FC<ModelsPageProps> = ({
   models,
   backend,
+  onRefreshModels,
   onImportFile,
   onScanFolder,
   onLoadModel,
@@ -544,6 +546,20 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                             </span>
                           )}
                           {isRunning && <span className="status-badge running">Loaded</span>}
+                          {m.pairedImageModelId && (
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 600,
+                                padding: '2px 8px',
+                                borderRadius: 999,
+                                backgroundColor: 'var(--accent-soft)',
+                                color: 'var(--text-primary)',
+                              }}
+                            >
+                              Paired: {models.find((x) => x.id === m.pairedImageModelId)?.displayName || 'Vision/Img'}
+                            </span>
+                          )}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 14, fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3, flexWrap: 'wrap' }}>
                           <span>GGUF</span>
@@ -567,7 +583,8 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({
                           onChange={async (e) => {
                             const val = e.target.value || null;
                             try {
-                              await api.updateModelProfile({ id: m.id, pairedImageModelId: val });
+                              await api.updateModelProfile({ id: m.id, pairedImageModelId: val ?? '' });
+                              await onRefreshModels();
                               onNotify(val ? 'Paired image/vision model assigned (loads together)' : 'Cleared paired image model');
                             } catch (err) {
                               onNotify(String(err), 'error');

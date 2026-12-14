@@ -1404,6 +1404,36 @@ export const ChatPage: React.FC<ChatPageProps> = ({
               </div>
             )}
 
+            {attachments.length > 0 && (
+              <div className="composer-attachments-bar">
+                {attachments.map((att, idx) => (
+                  <div key={`${att.fileName}-${idx}`} className="composer-att-chip">
+                    {att.isImage && att.base64Data ? (
+                      <img src={att.base64Data} alt={att.fileName} className="composer-att-thumb" />
+                    ) : (
+                      <FileText size={18} style={{ flexShrink: 0, color: 'var(--accent)' }} />
+                    )}
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {att.fileName}
+                      </div>
+                      <div style={{ fontSize: 10.5, color: 'var(--text-secondary)' }}>
+                        {att.isImage ? 'Image' : 'File'}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="Remove attachment"
+                      onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="chat-composer-box">
               {/* LEFT: Plus (+) Attachment Button (ONLY Add Files & Add Images) */}
               <div className="composer-plus-wrap">

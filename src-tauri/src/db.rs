@@ -540,7 +540,7 @@ impl Database {
             model.model_kind = v;
         }
         if let Some(v) = upd.paired_image_model_id {
-            model.paired_image_model_id = v;
+            model.paired_image_model_id = v.filter(|s| !s.trim().is_empty());
         }
         model.updated_at = Utc::now().to_rfc3339();
 

@@ -131,7 +131,7 @@ textarea {
 
 .nav-pill.active {
   background-color: var(--bg-active-pill);
-  border-color: rgba(94, 211, 33, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -259,7 +259,7 @@ textarea {
 .btn-soft-green {
   background-color: var(--accent-soft);
   color: var(--text-primary);
-  border-color: rgba(94, 211, 33, 0.25);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
 }
 
 .btn-soft-green:hover:not(:disabled) {
@@ -329,7 +329,7 @@ textarea {
 .select:focus,
 .textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(94, 211, 33, 0.16);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .field-label {
@@ -630,7 +630,7 @@ textarea {
 
 .settings-tab-btn.active {
   background-color: var(--bg-active-pill);
-  border-color: rgba(94, 211, 33, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   color: var(--text-primary);
   font-weight: 600;
 }
@@ -727,8 +727,8 @@ textarea {
 
 .pill-green {
   background-color: var(--bg-active-pill);
-  color: #166534;
-  border: 1px solid rgba(94, 211, 33, 0.35);
+  color: var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .split-workspace {
@@ -1383,7 +1383,7 @@ textarea {
 
 .sidebar-conv-row.active {
   background: var(--bg-active-pill);
-  border-color: rgba(94, 211, 33, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .sidebar-conv-open-btn {
@@ -1477,7 +1477,7 @@ textarea {
   justify-content: space-between;
   padding: 7px 16px;
   background: var(--bg-active-pill);
-  border-bottom: 1px solid rgba(94, 211, 33, 0.3);
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   font-size: 12.5px;
 }
 
@@ -1579,7 +1579,7 @@ textarea {
 
 .chat-bubble.role-user {
   background: var(--bg-active-pill);
-  border-color: rgba(94, 211, 33, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .chat-bubble.role-assistant {
@@ -2068,8 +2068,8 @@ textarea {
   font-size: 11.5px;
   font-weight: 600;
   background: var(--bg-active-pill);
-  color: #166534;
-  border: 1px solid rgba(94, 211, 33, 0.35);
+  color: var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .md-table-wrap {
@@ -2146,7 +2146,7 @@ textarea {
 }
 
 .work-col-resizer:hover {
-  background: rgba(94, 211, 33, 0.35);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .work-height-resizer {
@@ -2160,7 +2160,7 @@ textarea {
 }
 
 .work-height-resizer:hover {
-  background: rgba(94, 211, 33, 0.35);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 /* AI Interactive Question Options Card */
@@ -2168,11 +2168,105 @@ textarea {
   margin-bottom: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(94, 211, 33, 0.45);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   background: var(--bg-active-pill);
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.atonix-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.atonix-toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.atonix-toggle.on {
+  background: var(--accent);
+}
+
+.atonix-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.18s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+.atonix-toggle.on::after {
+  transform: translateX(18px);
+}
+
+.composer-attachments-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+}
+
+.composer-att-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  max-width: 240px;
+}
+
+.composer-att-thumb {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.md-img-wrap {
+  position: relative;
+  display: inline-block;
+  margin: 8px 0;
+  max-width: 100%;
+}
+
+.md-img-render {
+  max-width: min(100%, 460px);
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  display: block;
+}
+
+.md-img-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .ask-user-header {

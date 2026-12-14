@@ -271,7 +271,7 @@ impl LlamaManager {
         if settings.gpu_device_index > 0 {
             cmd.arg("--main-gpu").arg(settings.gpu_device_index.to_string());
         }
-        if !settings.use_mmap {
+        if !settings.use_mmap || settings.ram_offload_limit_mb > 0 {
             cmd.arg("--no-mmap");
         }
         if settings.use_mlock {
@@ -281,8 +281,21 @@ impl LlamaManager {
             cmd.arg("-ctk").arg(&settings.kv_cache_type);
             cmd.arg("-ctv").arg(&settings.kv_cache_type);
         }
-        if settings.vram_fit_mode {
+        if settings.max_vram_share_mb > 0 {
+            // Reserve (total_vram - max_vram_share_mb) as margin so overflow spills to System RAM
+            let total_vram_mb = crate::telemetry::TelemetryService::new()
+                .poll_once_with_provider(self, &settings.telemetry_provider)
+                .vram_total_mb
+                .value
+                .map(|v| v.round() as u32)
+                .unwrap_or(12288);
+            let margin_mb = total_vram_mb.saturating_sub(settings.max_vram_share_mb).max(512);
             cmd.arg("--fit").arg("on");
+            cmd.arg("--fit-target").arg(margin_mb.to_string());
+        } else if settings.vram_fit_mode {
+            cmd.arg("--fit").arg("on");
+        } else {
+            cmd.arg("--fit").arg("off");
         }
         if settings.kv_unified {
             cmd.arg("--kv-unified");

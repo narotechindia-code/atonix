@@ -304,7 +304,7 @@ class _CompanionShellState extends State<CompanionShell>
   String _profStyle = 'Balanced & Clear';
   String? _googleBlockedMsg;
 
-  static const String _kAppVersion = '26.12.14.1';
+  static const String _kAppVersion = '26.12.14.2';
   bool _updateChecking = false;
   bool _updateDownloading = false;
   double? _updateProgress;
@@ -1031,6 +1031,98 @@ class _CompanionShellState extends State<CompanionShell>
       }
     }
     return buf.toString().trim();
+  }
+
+  Future<Uint8List?> _resolveImageBytes(String src) async {
+    try {
+      if (src.startsWith('data:image')) {
+        final comma = src.indexOf(',');
+        if (comma > 0) return base64Decode(src.substring(comma + 1));
+      } else if (src.startsWith('http://') || src.startsWith('https://')) {
+        final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+        try {
+          final req = await client.getUrl(Uri.parse(src));
+          final resp = await req.close();
+          if (resp.statusCode == 200) {
+            final chunks = <int>[];
+            await for (final c in resp) {
+              chunks.addAll(c);
+            }
+            return Uint8List.fromList(chunks);
+          }
+        } finally {
+          client.close();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<void> _downloadImage(String src) async {
+    final bytes = await _resolveImageBytes(src);
+    if (bytes == null) {
+      _toast('Unable to read image data', error: true);
+      return;
+    }
+    try {
+      final path = await _pickerChannel.invokeMethod<String>('saveImage', {
+        'base64': base64Encode(bytes),
+        'fileName': 'ATONIX-${DateTime.now().millisecondsSinceEpoch}.png',
+      });
+      _toast('Saved to ${path ?? 'Downloads'}');
+    } catch (e) {
+      _toast('Save failed: $e', error: true);
+    }
+  }
+
+  Future<void> _shareImage(String src) async {
+    final bytes = await _resolveImageBytes(src);
+    if (bytes == null) {
+      _toast('Unable to share image', error: true);
+      return;
+    }
+    try {
+      await _pickerChannel.invokeMethod('shareImage', {
+        'base64': base64Encode(bytes),
+        'fileName': 'ATONIX-${DateTime.now().millisecondsSinceEpoch}.png',
+      });
+    } catch (e) {
+      _toast('Share failed: $e', error: true);
+    }
+  }
+
+  void _showImageActions(String src) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(Icons.download_rounded, color: _accent),
+                title: const Text('Download Image', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Save to Downloads folder'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _downloadImage(src);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.share_rounded, color: _accent),
+                title: const Text('Share Image', style: TextStyle(fontWeight: FontWeight.w600)),
+                subtitle: const Text('Send to another app'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _shareImage(src);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   DateTime _lastAutoScroll = DateTime.fromMillisecondsSinceEpoch(0);
@@ -2633,12 +2725,15 @@ class _CompanionShellState extends State<CompanionShell>
                                 if (msg.attachmentImageBase64 != null)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 8),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Image.memory(
-                                        base64Decode(msg.attachmentImageBase64!),
-                                        height: 150,
-                                        fit: BoxFit.cover,
+                                    child: GestureDetector(
+                                      onLongPress: () => _showImageActions('data:image/jpeg;base64,${msg.attachmentImageBase64!}'),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: Image.memory(
+                                          base64Decode(msg.attachmentImageBase64!),
+                                          height: 150,
+                                          fit: BoxFit.cover,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -2705,6 +2800,7 @@ class _CompanionShellState extends State<CompanionShell>
                                   Clipboard.setData(ClipboardData(text: code));
                                   _toast('Code copied');
                                 },
+                                onLongPressImage: _showImageActions,
                               ),
                             if (msg.content.isNotEmpty) ...[
                               const SizedBox(height: 8),
@@ -2811,35 +2907,67 @@ class _CompanionShellState extends State<CompanionShell>
             ),
           ),
 
-        // Pending Attachment Chip (File or Photo)
+        // Pending Attachment Preview (Image thumbnail or File card above input box)
         if (_pendingAttName != null)
           Container(
-            margin: const EdgeInsets.fromLTRB(14, 4, 14, 0),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            margin: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: _softAccent,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: _accent.withOpacity(0.4)),
+              color: _bgSubtle,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _accent.withOpacity(0.45)),
             ),
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(_pendingImageB64 != null ? Icons.photo_outlined : Icons.description_outlined, size: 15),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(_pendingAttName!,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                if (_pendingImageB64 != null)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.memory(
+                      base64Decode(_pendingImageB64!),
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                else
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: _softAccent,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(Icons.description_outlined, size: 22, color: _accent),
+                  ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _pendingAttName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _pendingImageB64 != null ? 'Image attached · Ready to send' : 'File attached · Ready to send',
+                        style: TextStyle(fontSize: 11, color: _inkMuted),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 6),
-                InkWell(
-                  onTap: () => setState(() {
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  tooltip: 'Remove attachment',
+                  onPressed: () => setState(() {
                     _pendingAttName = null;
                     _pendingAttText = null;
                     _pendingImageB64 = null;
                     _pendingImageMime = null;
                   }),
-                  child: const Icon(Icons.close, size: 15),
                 ),
               ],
             ),
@@ -5533,6 +5661,7 @@ class _MarkdownContentView extends StatelessWidget {
   final Color bgSubtle;
   final Color borderColor;
   final ValueChanged<String>? onCopyCode;
+  final ValueChanged<String>? onLongPressImage;
 
   const _MarkdownContentView({
     required this.text,
@@ -5542,6 +5671,7 @@ class _MarkdownContentView extends StatelessWidget {
     required this.bgSubtle,
     required this.borderColor,
     this.onCopyCode,
+    this.onLongPressImage,
   });
 
   @override
@@ -5584,6 +5714,60 @@ class _MarkdownContentView extends StatelessWidget {
       if (trimmed.isEmpty) {
         i++;
         continue;
+      }
+
+      // 0. Markdown Image ![alt](src)
+      final imgMatch = RegExp(r'^!\[([^\]]*)\]\(([^)]+)\)$').firstMatch(trimmed);
+      if (imgMatch != null) {
+        final imgSrc = imgMatch.group(2) ?? '';
+        Widget? imgWidget;
+        if (imgSrc.startsWith('data:image')) {
+          final comma = imgSrc.indexOf(',');
+          if (comma > 0) {
+            try {
+              imgWidget = Image.memory(base64Decode(imgSrc.substring(comma + 1)), fit: BoxFit.contain);
+            } catch (_) {}
+          }
+        } else if (imgSrc.startsWith('http://') || imgSrc.startsWith('https://')) {
+          imgWidget = Image.network(imgSrc, fit: BoxFit.contain);
+        }
+        if (imgWidget != null) {
+          widgets.add(
+            GestureDetector(
+              onLongPress: () => onLongPressImage?.call(imgSrc),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 340),
+                      child: imgWidget,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: () => onLongPressImage?.call(imgSrc),
+                        icon: Icon(Icons.download_rounded, size: 14, color: accentColor),
+                        label: const Text('Save / Share', style: TextStyle(fontSize: 11.5)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+          i++;
+          continue;
+        }
       }
 
       // 1. Fenced code block ```

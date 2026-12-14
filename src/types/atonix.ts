@@ -198,6 +198,7 @@ export interface AppSettings {
   vramFitMode?: boolean;
   mmprojOffloadToGpu?: boolean;
   ramOffloadLimitMb?: number;
+  maxVramShareMb?: number;
   maxInputTokensLimit: number;
   maxOutputTokensLimit: number;
   dailyTokenLimit: number;

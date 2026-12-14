@@ -74,6 +74,39 @@ class MainActivity : FlutterActivity() {
                 "getCacheDir" -> {
                     result.success(cacheDir.absolutePath)
                 }
+                "saveImage" -> {
+                    try {
+                        val b64 = call.argument<String>("base64") ?: ""
+                        val fileName = call.argument<String>("fileName") ?: "ATONIX-${System.currentTimeMillis()}.png"
+                        val bytes = Base64.decode(b64, Base64.DEFAULT)
+                        val dlDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+                        if (!dlDir.exists()) dlDir.mkdirs()
+                        val outFile = File(dlDir, fileName)
+                        outFile.writeBytes(bytes)
+                        result.success(outFile.absolutePath)
+                    } catch (e: Exception) {
+                        result.error("SAVE_ERR", e.message, null)
+                    }
+                }
+                "shareImage" -> {
+                    try {
+                        val b64 = call.argument<String>("base64") ?: ""
+                        val fileName = call.argument<String>("fileName") ?: "ATONIX-${System.currentTimeMillis()}.png"
+                        val bytes = Base64.decode(b64, Base64.DEFAULT)
+                        val tmpFile = File(cacheDir, fileName)
+                        tmpFile.writeBytes(bytes)
+                        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", tmpFile)
+                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "image/*"
+                            putExtra(Intent.EXTRA_STREAM, uri)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        startActivity(Intent.createChooser(shareIntent, "Share Image"))
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("SHARE_ERR", e.message, null)
+                    }
+                }
                 "installApk" -> {
                     val path = call.argument<String>("path") ?: ""
                     if (path.isEmpty() || !File(path).exists()) {

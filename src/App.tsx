@@ -155,7 +155,10 @@ export const App: React.FC = () => {
     if (s.accentColor) {
       document.documentElement.style.setProperty('--accent', s.accentColor);
       document.documentElement.style.setProperty('--accent-hover', s.accentColor);
+      document.documentElement.style.setProperty('--accent-soft', `color-mix(in srgb, ${s.accentColor} 14%, transparent)`);
       document.documentElement.style.setProperty('--bg-active-pill', `color-mix(in srgb, ${s.accentColor} 16%, transparent)`);
+      document.documentElement.style.setProperty('--bg-active-row', `color-mix(in srgb, ${s.accentColor} 9%, transparent)`);
+      document.documentElement.style.setProperty('--bg-status-ok', `color-mix(in srgb, ${s.accentColor} 16%, transparent)`);
     }
   }, []);
 
@@ -498,6 +501,7 @@ export const App: React.FC = () => {
           <ModelsPage
             models={models}
             backend={backend}
+            onRefreshModels={async () => setModels(await api.listModels())}
             onImportFile={async (path) => {
               try {
                 const m = await api.importModelFile(path);

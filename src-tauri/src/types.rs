@@ -360,12 +360,14 @@ pub struct AppSettings {
     pub kv_offload_to_gpu: bool,
     #[serde(default = "default_true")]
     pub kv_unified: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub vram_fit_mode: bool,
     #[serde(default = "default_true")]
     pub mmproj_offload_to_gpu: bool,
     #[serde(default)]
     pub ram_offload_limit_mb: u32,
+    #[serde(default)]
+    pub max_vram_share_mb: u32,
     pub max_input_tokens_limit: u32,
     pub max_output_tokens_limit: u32,
     pub daily_token_limit: u64,
@@ -409,7 +411,7 @@ impl Default for AppSettings {
             hardware_acceleration: "auto".to_string(),
             gpu_device_index: 0,
             request_timeout_sec: 180,
-            use_mmap: true,
+            use_mmap: false,
             use_mlock: false,
             flash_attention: true,
             batch_size: 512,
@@ -418,9 +420,10 @@ impl Default for AppSettings {
             kv_cache_type: "q8_0".to_string(),
             kv_offload_to_gpu: true,
             kv_unified: true,
-            vram_fit_mode: true,
+            vram_fit_mode: false,
             mmproj_offload_to_gpu: true,
             ram_offload_limit_mb: 0,
+            max_vram_share_mb: 0,
             max_input_tokens_limit: 0,
             max_output_tokens_limit: 0,
             daily_token_limit: 0,

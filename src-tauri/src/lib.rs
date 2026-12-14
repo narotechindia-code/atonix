@@ -2042,7 +2042,7 @@ fn is_newer_version(latest: &str, current: &str) -> bool {
     false
 }
 
-const APP_DISPLAY_VERSION: &str = "26.12.14.1";
+const APP_DISPLAY_VERSION: &str = "26.12.14.2";
 
 #[tauri::command]
 async fn check_for_updates() -> Result<AppUpdateInfo, String> {
