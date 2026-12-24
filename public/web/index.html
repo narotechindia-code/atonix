@@ -1,10 +1,16 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" oncontextmenu="return false">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>ATONIX Web</title>
-    <link rel="icon" href="../logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ATONIX Web | ATONIX</title>
+    <meta
+      name="description"
+      content="ATONIX Web — Stream private local AI conversations directly from your ATONIX Host or CLI in any desktop, tablet, or mobile browser."
+    />
+    <link rel="canonical" href="https://atonix.narotech.in/web/" />
+    <link rel="icon" type="image/png" href="../logo.png" />
+    <link rel="apple-touch-icon" href="../logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -22,8 +28,12 @@
             <span class="brand-name">ATONIX</span>
           </a>
           <div class="sidebar-header-actions">
-            <button id="btnToggleSearch" class="icon-btn-sm" title="Search chats">⌕</button>
-            <button id="btnCollapseSidebar" class="icon-btn-sm" title="Close sidebar">◧</button>
+            <button id="btnToggleSearch" type="button" class="icon-btn-sm" title="Search chats" aria-label="Search chats">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </button>
+            <button id="btnCollapseSidebar" type="button" class="icon-btn-sm" title="Close sidebar" aria-label="Close sidebar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            </button>
           </div>
         </div>
 
@@ -32,20 +42,28 @@
         </div>
 
         <div class="sidebar-nav">
-          <button id="btnNewChat" class="side-pill active">
-            <span class="side-ico">✎</span>
+          <button id="btnNewChat" type="button" class="side-pill active">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </span>
             <span>New chat</span>
           </button>
-          <button class="side-item" data-page="models">
-            <span class="side-ico">⊞</span>
+          <button type="button" class="side-item" data-page="models">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+            </span>
             <span>Models</span>
           </button>
-          <button class="side-item" data-page="memory">
-            <span class="side-ico">◈</span>
+          <button type="button" class="side-item" data-page="memory">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 0-4 4v1H6a3 3 0 0 0-3 3v2a3 3 0 0 0 3 3h1v1a4 4 0 0 0 8 0v-1h1a3 3 0 0 0 3-3v-2a3 3 0 0 0-3-3h-2V6a4 4 0 0 0-4-4z"/></svg>
+            </span>
             <span>Memory</span>
           </button>
-          <button class="side-item" data-page="settings">
-            <span class="side-ico">⚙</span>
+          <button type="button" class="side-item" data-page="settings">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
             <span>Customize</span>
           </button>
         </div>
@@ -64,7 +82,9 @@
               <small id="hostChipStatus">Checking...</small>
             </span>
           </button>
-          <button id="btnFooterSettings" class="icon-btn-sm" title="Settings">⚙</button>
+          <button id="btnFooterSettings" type="button" class="icon-btn-sm" title="Settings" aria-label="Settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
         </div>
       </aside>
 
@@ -74,16 +94,22 @@
 
         <header class="topbar">
           <div class="topbar-left">
-            <button id="btnOpenSidebar" class="icon-btn-sm hidden" title="Open sidebar">◧</button>
-            <button id="btnBack" class="icon-btn-sm hidden" title="Back to Chat">←</button>
+            <button id="btnOpenSidebar" type="button" class="icon-btn-sm hidden" title="Open sidebar" aria-label="Open sidebar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            </button>
+            <button id="btnBack" type="button" class="icon-btn-sm hidden" title="Back to Chat" aria-label="Back to Chat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
             <span id="pageTitleLabel" class="page-title-label hidden">Models</span>
           </div>
           <div class="topbar-right">
             <a href="../#versions" class="get-app-pill">
-              <span>↓</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>Get app</span>
             </a>
-            <button id="btnTempChat" class="icon-btn-sm" title="Temporary chat">◌</button>
+            <button id="btnTempChat" type="button" class="icon-btn-sm" title="Temporary chat" aria-label="Temporary chat">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+            </button>
           </div>
         </header>
 
@@ -103,25 +129,31 @@
           <div id="composerDock" class="composer-dock is-centered">
             <div id="attachmentChip" class="att-chip hidden">
               <span id="attLabel"></span>
-              <button id="btnClearAtt" class="clear-att">✕</button>
+              <button id="btnClearAtt" type="button" class="clear-att" aria-label="Remove attachment">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
             </div>
 
             <div class="composer-pill">
-              <button id="btnOptions" class="composer-plus" title="Upload &amp; tools">
-                <span>+</span>
+              <button id="btnOptions" type="button" class="composer-plus" title="Upload &amp; tools" aria-label="Upload and tools">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 <i id="optDot" class="opt-dot hidden"></i>
               </button>
 
-              <textarea id="chatInput" rows="1" placeholder="Ask ATONIX"></textarea>
+              <textarea id="chatInput" rows="1" placeholder="Ask ATONIX" aria-label="Ask ATONIX"></textarea>
 
-              <button id="btnModelPill" class="composer-model-pill" title="Select Model">
+              <button id="btnModelPill" type="button" class="composer-model-pill" title="Select Model">
                 <span id="statusDot" class="model-dot"></span>
                 <span id="headerTitle">Select model</span>
-                <span class="chev">▾</span>
+                <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
               </button>
 
-              <button id="btnMic" class="composer-ico" title="Dictate">🎙</button>
-              <button id="btnSend" class="send-btn hidden" title="Send">↑</button>
+              <button id="btnMic" type="button" class="composer-ico" title="Dictate" aria-label="Dictate">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+              </button>
+              <button id="btnSend" type="button" class="send-btn hidden" title="Send" aria-label="Send message">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              </button>
             </div>
 
             <div class="mode-switcher" role="tablist">
@@ -134,6 +166,30 @@
         <section id="pageModels" class="page hidden"></section>
         <section id="pageMemory" class="page hidden"></section>
         <section id="pageSettings" class="page hidden"></section>
+
+        <footer class="web-global-footer">
+          <div class="naro-footer-left">
+            <span>ATONIX - 2026 - By <a href="https://narotech.in" target="_blank" rel="noopener noreferrer">Narotech Studio</a></span>
+            <a href="mailto:contact@narotech.in">contact@narotech.in</a>
+          </div>
+          <div class="naro-footer-social" aria-label="Narotech Studio social links">
+            <a href="https://x.com/Narotech_in" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" class="naro-social-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <a href="https://www.instagram.com/narotech.in" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="naro-social-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a href="https://www.threads.com/@narotech.in" target="_blank" rel="noopener noreferrer" aria-label="Threads" class="naro-social-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32l-1.757-1.182c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221Z"/></svg>
+            </a>
+            <a href="https://youtube.com/@narotechofc" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="naro-social-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </a>
+            <a href="https://github.com/narotechindia-code" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="naro-social-link">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            </a>
+          </div>
+        </footer>
       </main>
     </div>
 
@@ -142,12 +198,23 @@
       <div class="modal-sheet">
         <div class="modal-header">
           <h3>Tools &amp; Options</h3>
-          <button class="icon-btn-sm" id="closeOptions">✕</button>
+          <button type="button" class="icon-btn-sm" id="closeOptions" aria-label="Close">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
         </div>
         <div class="option-grid">
-          <button id="optFiles" class="opt-card"><span>📄</span><strong>Files</strong></button>
-          <button id="optPhotos" class="opt-card"><span>🖼️</span><strong>Photos</strong></button>
-          <button id="optWeb" class="opt-card"><span>🌐</span><strong>Websearch</strong></button>
+          <button id="optFiles" type="button" class="opt-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <strong>Files</strong>
+          </button>
+          <button id="optPhotos" type="button" class="opt-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <strong>Photos</strong>
+          </button>
+          <button id="optWeb" type="button" class="opt-card">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <strong>Websearch</strong>
+          </button>
         </div>
         <div class="slider-box">
           <div class="slider-head">

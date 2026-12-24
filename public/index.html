@@ -1,14 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" oncontextmenu="return false">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ATONIX — Run AI Models Locally Everywhere</title>
+    <title>Home | ATONIX</title>
     <meta
       name="description"
       content="The complete local AI suite: ATONIX Host, ATONIX PC, ATONIX Mobile, ATONIX Web, ATONIX CLI, ATONIX Mac, and ATONIX X1."
     />
+    <link rel="canonical" href="https://atonix.narotech.in/" />
+    <meta property="og:title" content="Home | ATONIX" />
+    <meta property="og:description" content="Private local AI suite across Windows, macOS, Linux, Android, Web, and Terminal." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://atonix.narotech.in/" />
     <link rel="icon" type="image/png" href="./logo.png" />
+    <link rel="apple-touch-icon" href="./logo.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -93,7 +99,7 @@
               </div>
               <div class="callout c-mid">
                 <span class="callout-dot"></span>
-                <span class="mono-label">OPENAI API :8080</span>
+                <span class="mono-label">LOCAL &amp; LAN API</span>
               </div>
               <div class="callout c-bot">
                 <span class="callout-dot"></span>
@@ -130,16 +136,16 @@
         </div>
 
         <div class="container stack-strip">
-          <span class="mono-eyebrow">POWERED BY</span>
+          <span class="mono-eyebrow">CORE CAPABILITIES</span>
           <div class="stack-logos">
-            <span>llama.cpp</span>
-            <span>Tauri 2</span>
-            <span>Flutter</span>
-            <span>Rust</span>
-            <span>Vulkan / Metal</span>
-            <span>OpenAI API</span>
-            <span>AMD ADL</span>
-            <span>NVIDIA NVML</span>
+            <span>Local Inference</span>
+            <span>Vision &amp; Image Gen</span>
+            <span>GPU Acceleration</span>
+            <span>Cross-Device Sync</span>
+            <span>Local &amp; LAN API</span>
+            <span>Live Telemetry</span>
+            <span>Private Memory</span>
+            <span>Multi-Agent Hubs</span>
           </div>
         </div>
       </section>
@@ -165,8 +171,12 @@
         </div>
 
         <div class="dof-stage-wrap reveal">
-          <button id="dofPrev" class="dof-arrow dof-prev" aria-label="Previous version">‹</button>
-          <button id="dofNext" class="dof-arrow dof-next" aria-label="Next version">›</button>
+          <button id="dofPrev" class="dof-arrow dof-prev" aria-label="Previous version">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button id="dofNext" class="dof-arrow dof-next" aria-label="Next version">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
 
           <div class="dof-viewport" id="dofViewport">
             <!-- 0: ATONIX Host -->
@@ -180,9 +190,9 @@
               <h3 class="dof-title">ATONIX Host</h3>
               <p class="dof-sub">Windows 10 &amp; 11 (x64)</p>
               <p class="dof-desc">
-                Complete local GGUF workstation powered by Rust, Tauri 2, and llama.cpp—with Agents, Hubs, Cross-Model Memory, Embedded Browser, and live AMD/NVIDIA telemetry.
+                Complete local AI workstation with Vision &amp; Image Generation, Agents, Hubs, Cross-Model Memory, Embedded Browser, and live GPU telemetry.
               </p>
-              <div class="dof-chips"><span>Vulkan GPU</span><span>OpenAI API :8080</span><span>Agents &amp; Hubs</span></div>
+              <div class="dof-chips"><span>GPU Accelerated</span><span>Local &amp; LAN API</span><span>Agents &amp; Hubs</span></div>
               <a href="./ATONIX-Setup-x64.exe" download="ATONIX-Setup-x64.exe" data-platform-link="windows-host" class="btn btn-dark dof-cta">DOWNLOAD SETUP (.EXE)</a>
             </article>
 
@@ -197,9 +207,9 @@
               <h3 class="dof-title">ATONIX PC</h3>
               <p class="dof-sub">Windows 10 &amp; 11 (x64)</p>
               <p class="dof-desc">
-                Native Flutter desktop chat app with collapsible sidebar, centered Markdown reader, live web search, and keyboard shortcuts.
+                Native desktop chat app with collapsible sidebar, centered Markdown reader, live web search, and keyboard shortcuts.
               </p>
-              <div class="dof-chips"><span>Flutter Native</span><span>Ctrl+N</span><span>6 Themes</span></div>
+              <div class="dof-chips"><span>Native Desktop</span><span>Ctrl+N</span><span>6 Themes</span></div>
               <a href="./downloads/ATONIX-PC-win64.zip" download="ATONIX-PC-win64.zip" data-platform-link="windows-pc" class="btn btn-dark dof-cta">DOWNLOAD PC (.ZIP)</a>
             </article>
 
@@ -246,9 +256,9 @@
                 <span class="vc-role">STANDALONE</span>
               </div>
               <h3 class="dof-title">ATONIX CLI</h3>
-              <p class="dof-sub">Windows Terminal + llama-server</p>
+              <p class="dof-sub">Windows Terminal Host &amp; Chat</p>
               <p class="dof-desc">
-                Independent terminal Host &amp; Chat with bundled llama-server. Serve GGUF models on LAN and stream chat without opening the GUI Host.
+                Independent terminal Host &amp; Chat. Serve local models on LAN and stream chat directly from your terminal without opening the GUI Host.
               </p>
               <div class="dof-chips"><span>atonix serve</span><span>atonix chat</span><span>No GUI Needed</span></div>
               <a href="./downloads/ATONIX-CLI-win64.zip" download="ATONIX-CLI-win64.zip" data-platform-link="cli" class="btn btn-dark dof-cta">DOWNLOAD CLI (.ZIP)</a>
@@ -265,9 +275,9 @@
               <h3 class="dof-title">ATONIX Mac</h3>
               <p class="dof-sub">macOS Apple Silicon (.DMG)</p>
               <p class="dof-desc">
-                Native macOS build of ATONIX Host powered by WKWebView and Apple Metal GPU acceleration for M1/M2/M3/M4 Macs.
+                Native macOS build of ATONIX Host with Apple Silicon GPU acceleration for M-series Macs.
               </p>
-              <div class="dof-chips"><span>Apple Silicon</span><span>Metal GPU</span><span>.DMG Bundle</span></div>
+              <div class="dof-chips"><span>Apple Silicon</span><span>GPU Accelerated</span><span>.DMG Bundle</span></div>
               <a href="./downloads/ATONIX-Mac-aarch64.dmg" download="ATONIX-Mac-aarch64.dmg" data-platform-link="macos-arm64" class="btn btn-dark dof-cta">DOWNLOAD MAC (.DMG)</a>
             </article>
 
@@ -282,9 +292,9 @@
               <h3 class="dof-title">ATONIX X1</h3>
               <p class="dof-sub">Linux amd64 (.DEB &amp; .AppImage)</p>
               <p class="dof-desc">
-                Native Linux desktop build of ATONIX Host using WebKitGTK, packaged as .deb for Debian/Ubuntu and universal .AppImage.
+                Native Linux desktop build of ATONIX Host, packaged as .deb for Debian/Ubuntu and universal .AppImage.
               </p>
-              <div class="dof-chips"><span>Ubuntu / Debian</span><span>.AppImage</span><span>WebKitGTK</span></div>
+              <div class="dof-chips"><span>Ubuntu / Debian</span><span>.AppImage</span><span>Native Linux</span></div>
               <a href="https://github.com/narotechindia-code/atonix/releases/latest" target="_blank" rel="noopener noreferrer" data-platform-link="linux-x64" class="btn btn-light dof-cta">GET LINUX BUILD</a>
             </article>
           </div>
@@ -322,19 +332,19 @@
               <div class="ps-item active" data-tab="hosting">
                 <div class="ps-head">
                   <span class="ps-badge tint-mint">01</span>
-                  <span>Zero-Copy GGUF Library &amp; Profiles</span>
+                  <span>Zero-Copy Model Library &amp; Profiles</span>
                 </div>
                 <p class="ps-body">
-                  Parse GGUF headers directly in Rust without copying multi-gigabyte files. Edit display names, logos, tags, context windows, and generation defaults independently.
+                  Index local model headers instantly without duplicating multi-gigabyte files. Edit display names, logos, tags, context windows, and generation defaults independently.
                 </p>
               </div>
               <div class="ps-item" data-tab="api">
                 <div class="ps-head">
                   <span class="ps-badge tint-blue">02</span>
-                  <span>OpenAI-Compatible Local &amp; LAN Server</span>
+                  <span>Standard Local &amp; LAN API</span>
                 </div>
                 <p class="ps-body">
-                  Serve /v1/chat/completions, /v1/completions, and /v1/models on 127.0.0.1:8080 or LAN with Bearer keys, token limits, and cross-model memory.
+                  Serve local chat and completion endpoints on localhost or LAN with Bearer keys, token limits, and cross-model memory.
                 </p>
               </div>
               <div class="ps-item" data-tab="telemetry">
@@ -343,7 +353,7 @@
                   <span>Vendor-Agnostic GPU &amp; System Telemetry</span>
                 </div>
                 <p class="ps-body">
-                  Native AMD ADL, NVIDIA NVML, DXGI, and system PDH telemetry with explicit sensor sources and honest N/A reporting when unavailable.
+                  Live GPU utilization, VRAM, power, and system memory monitoring across major hardware vendors with honest N/A reporting when sensors are unavailable.
                 </p>
               </div>
             </div>
@@ -352,17 +362,18 @@
               <div class="ps-preview-frame" id="ps-frame">
                 <div class="code-card">
                   <div class="code-head">
-                    <span class="mono-label" id="ps-code-title">LLAMA-SERVER RUNTIME</span>
+                    <span class="mono-label" id="ps-code-title">LOCAL MODEL RUNTIME</span>
                     <span class="mc-badge">LOCAL</span>
                   </div>
-                  <pre class="code-body" id="ps-code-body">curl http://127.0.0.1:8080/v1/chat/completions \
-  -H "Authorization: Bearer atonix_..." \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "Qwen2.5-Coder-32B",
-    "messages": [{"role": "user", "content": "Optimize this query"}],
-    "stream": true
-  }'</pre>
+                  <pre class="code-body" id="ps-code-body">POST /v1/chat/completions
+Authorization: Bearer atonix_...
+Content-Type: application/json
+
+{
+  "model": "Qwen2.5-Coder-32B",
+  "messages": [{"role": "user", "content": "Optimize this query"}],
+  "stream": true
+}</pre>
                 </div>
               </div>
             </div>
@@ -420,9 +431,28 @@
           </div>
         </div>
 
-        <div class="footer-bottom">
-          <span class="mono-label">© <span id="year"></span> ATONIX • <a href="https://atonix.narotech.in" target="_blank" rel="noopener noreferrer">atonix.narotech.in</a></span>
-          <span class="mono-label">WINDOWS · MACOS · LINUX · ANDROID · WEB</span>
+        <div class="footer-bottom naro-footer-bar">
+          <div class="naro-footer-left">
+            <span class="mono-label">ATONIX - <span id="year">2026</span> - By <a href="https://narotech.in" target="_blank" rel="noopener noreferrer">Narotech Studio</a></span>
+            <a href="mailto:contact@narotech.in" class="naro-footer-email">contact@narotech.in</a>
+          </div>
+          <div class="naro-footer-social" aria-label="Narotech Studio social links">
+            <a href="https://x.com/Narotech_in" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" class="naro-social-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            </a>
+            <a href="https://www.instagram.com/narotech.in" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="naro-social-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </a>
+            <a href="https://www.threads.com/@narotech.in" target="_blank" rel="noopener noreferrer" aria-label="Threads" class="naro-social-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32l-1.757-1.182c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221Z"/></svg>
+            </a>
+            <a href="https://youtube.com/@narotechofc" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="naro-social-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            </a>
+            <a href="https://github.com/narotechindia-code" target="_blank" rel="noopener noreferrer" aria-label="GitHub" class="naro-social-link">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            </a>
+          </div>
         </div>
 
         <div class="footer-watermark" aria-hidden="true">atonix</div>

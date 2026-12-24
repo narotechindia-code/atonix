@@ -1,3 +1,4 @@
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 const STORE_KEY = 'atonix_web_lumi_v1';
 const THEMES = [
   { id: 'grey_dark', label: 'Grey Dark' },

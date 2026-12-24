@@ -1,3 +1,4 @@
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.getElementById('year').textContent = String(new Date().getFullYear());
 
 const reveals = document.querySelectorAll('.reveal');
@@ -20,30 +21,31 @@ if ('IntersectionObserver' in window) {
 
 const SNIPPETS = {
   hosting: {
-    title: 'GGUF BINARY PARSER & PROCESS GUARD',
-    body: `// Zero-copy GGUF header metadata + Job Object isolation
-model: "Qwen2.5-Coder-32B-Q4_K_M.gguf"
-architecture: "qwen2" | context_length: 32768
-runtime: "llama-server.exe (Vulkan0: RX 6750 XT)"
-status: "Running on 127.0.0.1:8081 -> ready"`,
+    title: 'ZERO-COPY MODEL LIBRARY',
+    body: `// Instant model header indexing & process isolation
+model: "Qwen2.5-Coder-32B-Q4_K_M"
+context_length: 32768
+acceleration: "GPU Accelerated"
+status: "Running locally -> ready"`,
   },
   api: {
-    title: 'OPENAI-COMPATIBLE LOCAL & LAN API',
-    body: `curl http://192.168.1.45:8080/v1/chat/completions \\
-  -H "Authorization: Bearer atonix_..." \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "model": "local-gguf",
-    "messages": [{"role": "user", "content": "Hello ATONIX!"}],
-    "stream": true
-  }'`,
+    title: 'STANDARD LOCAL & LAN API',
+    body: `POST /v1/chat/completions
+Authorization: Bearer atonix_...
+Content-Type: application/json
+
+{
+  "model": "local-model",
+  "messages": [{"role": "user", "content": "Hello ATONIX!"}],
+  "stream": true
+}`,
   },
   telemetry: {
     title: 'DYNAMIC HARDWARE TELEMETRY',
-    body: `GPU: AMD Radeon RX 6750 XT (DXGI + AMD ADL)
-  Utilization: 12% | Power: 8 W | Temp: 42 C (Hotspot: 43 C)
-  VRAM Used: 1951 MB / 12242 MB (Windows PDH)
-NVIDIA NVML: Dynamically loaded when NVIDIA GPU present
+    body: `GPU: Local Dedicated Graphics
+  Utilization: 12% | Power: 8 W | Temp: 42 C
+  VRAM Used: 1951 MB / 12242 MB
+System Memory: Live host monitor
 Unavailable Sensors: Reported honestly as N/A`,
   },
 };
