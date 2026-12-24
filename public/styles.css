@@ -1228,3 +1228,98 @@ a {
     justify-content: center;
   }
 }
+
+/* Liquid Filling Loading Screen (Pure CSS, ~2.3s) */
+.liquid-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: auto;
+  animation: atonixSplashOut 2.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.liquid-loader-inner {
+  width: min(86vw, 480px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.liquid-wordmark {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.liquid-rise {
+  transform: translateY(135px);
+  animation: atonixLiquidRise 1.85s cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+
+.liquid-wave-front {
+  animation: atonixWaveSlide 1.3s linear infinite;
+}
+
+.liquid-wave-back {
+  animation: atonixWaveSlideReverse 1.7s linear infinite;
+}
+
+@keyframes atonixLiquidRise {
+  0% {
+    transform: translateY(135px);
+  }
+  100% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes atonixWaveSlide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-280px);
+  }
+}
+
+@keyframes atonixWaveSlideReverse {
+  0% {
+    transform: translateX(-280px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes atonixSplashOut {
+  0%,
+  78% {
+    opacity: 1;
+    visibility: visible;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-loader {
+    animation: atonixSplashOut 0.8s ease forwards;
+  }
+  .liquid-rise {
+    transform: translateY(-10px);
+    animation: none;
+  }
+  .liquid-wave-front,
+  .liquid-wave-back {
+    animation: none;
+  }
+}

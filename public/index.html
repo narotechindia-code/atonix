@@ -24,6 +24,62 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <!-- Pure-CSS Liquid Filling Loading Screen -->
+    <div class="liquid-loader" aria-hidden="true">
+      <div class="liquid-loader-inner">
+        <svg class="liquid-wordmark" viewBox="0 0 560 150" role="img" aria-label="atonix">
+          <defs>
+            <linearGradient id="liquidWaterGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38BDF8" />
+              <stop offset="55%" stop-color="#2563EB" />
+              <stop offset="100%" stop-color="#4F46E5" />
+            </linearGradient>
+            <clipPath id="liquidTextClip">
+              <text
+                x="280"
+                y="112"
+                text-anchor="middle"
+                font-family="Geom, Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+                font-size="112"
+                font-weight="800"
+                letter-spacing="-3"
+              >atonix</text>
+            </clipPath>
+          </defs>
+
+          <!-- Ghost outline/base text -->
+          <text
+            x="280"
+            y="112"
+            text-anchor="middle"
+            font-family="Geom, Manrope, -apple-system, BlinkMacSystemFont, sans-serif"
+            font-size="112"
+            font-weight="800"
+            letter-spacing="-3"
+            fill="rgba(15, 23, 42, 0.08)"
+            stroke="rgba(15, 23, 42, 0.14)"
+            stroke-width="1.5"
+          >atonix</text>
+
+          <!-- Rising liquid wave clipped inside the text -->
+          <g clip-path="url(#liquidTextClip)">
+            <g class="liquid-rise">
+              <path
+                class="liquid-wave-back"
+                fill="rgba(56, 189, 248, 0.55)"
+                d="M -280 28 Q -210 8, -140 28 T 0 28 T 140 28 T 280 28 T 420 28 T 560 28 T 700 28 T 840 28 L 840 220 L -280 220 Z"
+              />
+              <path
+                class="liquid-wave-front"
+                fill="url(#liquidWaterGrad)"
+                d="M -280 30 Q -210 48, -140 30 T 0 30 T 140 30 T 280 30 T 420 30 T 560 30 T 700 30 T 840 30 L 840 220 L -280 220 Z"
+              />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+
     <!-- Floating Two-Part Navbar -->
     <header class="floating-nav-wrap">
       <div class="floating-nav">
